@@ -95,13 +95,24 @@ flash_GS:
 	@echo ">>> Flashing Ground Station M0+ from $(GS_CPU2_DIR)..."
 	$(MAKE) -C $(GS_CPU2_DIR) flash_GS
 
-# One-command clone-and-flash for a fresh Ground Station board (M4 + M0+, no build/config needed)
+# One-command clone-and-flash for a Ground Station board (M4 + M0+, no build/config needed).
+# Uses STM32_Programmer_CLI under reset (mode=UR) when available, else OpenOCD with reset halt.
 flash_GS_board:
-	@echo ">>> [1/2] Flashing CPU1 (M4 CPU2-boot-only) to 0x08000000..."
-	@bash ./flash_wdt_safe.sh $(M4_DIR)/nuttx.bin 0x08000000 0 98
-	@echo ">>> [2/2] Flashing CPU2 (Ground Station M0+) to 0x08032000..."
-	@bash ./flash_wdt_safe.sh $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 100 127
-	@echo ">>> Ground Station board flashed! Reset/power-cycle if first-time SBRV update."
+	@if [ -x "$$(which $(STM32_PROG) 2>/dev/null)" ] || [ -x "$(STM32_PROG)" ]; then \
+	  echo ">>> [1/2] Flashing CPU1 (M4 CPU2-boot-only) to 0x08000000 via STM32_Programmer_CLI..."; \
+	  $(STM32_PROG) -c port=SWD mode=UR -w $(M4_DIR)/nuttx.bin 0x08000000 -v || \
+	  $(STM32_PROG) -c port=SWD -w $(M4_DIR)/nuttx.bin 0x08000000 -v; \
+	  echo ">>> [2/2] Flashing CPU2 (Ground Station M0+) to 0x08032000 via STM32_Programmer_CLI..."; \
+	  $(STM32_PROG) -c port=SWD mode=UR -w $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 -v -hardRst || \
+	  $(STM32_PROG) -c port=SWD -w $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 -v -hardRst; \
+	else \
+	  echo ">>> Flashing M4 (0x08000000) + GS M0+ (0x08032000) via OpenOCD (reset halt)..."; \
+	  openocd -f interface/stlink.cfg -f target/stm32wlx.cfg \
+	    -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; reset_config srst_only; init; reset halt; mww 0x58004010 0x0000C3FB; mww 0x58004060 0x0000C3FB; flash write_image erase $(M4_DIR)/nuttx.bin 0x08000000 bin; verify_image $(M4_DIR)/nuttx.bin 0x08000000 bin; flash write_image erase $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 bin; verify_image $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 bin; mww 0x58004000 [expr {[mrw 0x58004000] & ~0x10000}]; reset run; exit" || \
+	  openocd -f interface/stlink-dap.cfg -f target/stm32wlx.cfg \
+	    -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; reset_config srst_only; init; reset halt; mww 0x58004010 0x0000C3FB; mww 0x58004060 0x0000C3FB; flash write_image erase $(M4_DIR)/nuttx.bin 0x08000000 bin; verify_image $(M4_DIR)/nuttx.bin 0x08000000 bin; flash write_image erase $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 bin; verify_image $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 bin; mww 0x58004000 [expr {[mrw 0x58004000] & ~0x10000}]; reset run; exit"; \
+	fi
+	@echo ">>> Ground Station board flashed cleanly! (M4 @ 0x08000000, M0+ @ 0x08032000)"
 
 # ==========================================================================
 # CLEAN
