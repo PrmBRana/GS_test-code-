@@ -91,11 +91,9 @@ extern "C" {
 
 /**
   * @brief Radio maximum wakeup time (in ms)
-  * @note override the default configuration of radio_driver.c.
-  *       10 ms (640 x 15.625 us) is required for the Nucleo-WL55JC2 32 MHz TCXO
-  *       to stabilize without triggering XOSC_START_ERR.
+  * @note override the default configuration of radio_driver.c
   */
-#define RF_WAKEUP_TIME              ( 10UL )
+#define RF_WAKEUP_TIME              ( 1UL )
 
 /**
   * @brief DCDC is enabled

@@ -273,9 +273,8 @@ void RadioApp_Send(
     SUBGRF_WriteRegister(REG_DRV_CTRL, 0x7 << 1);
     SUBGRF_WriteRegister(REG_OCP, 0x38); /* 160 mA current limit */
 
-    /* 6. Set RF switch to TX and allow external PA / SP3T switch to settle */
+    /* 6. Set RF switch to TX */
     SUBGRF_SetSwitch(s_radio_pa_select, RFSWITCH_TX);
-    CPU2_Delay_Ms(2);
 
     /* 7. Set buffer base and write payload to TX FIFO */
     SUBGRF_SetBufferBaseAddress(SUBGHZ_TX_BUFFER_BASE, SUBGHZ_RX_BUFFER_BASE);
@@ -310,9 +309,7 @@ void RadioApp_Send(
 
 void RadioApp_ForceOpenGfskParams(void)
 {
-    extern void CPU2_Delay_Ms(uint32_t ms);
     SUBGRF_SetStandby(STDBY_XOSC);
-    CPU2_Delay_Ms(5);
     SUBGRF_SetPacketType(PACKET_TYPE_GFSK);
 
     PacketParams_t packetParams;
@@ -501,9 +498,8 @@ void RadioApp_TransmitCarrier(
     SUBGRF_WriteRegister(REG_DRV_CTRL, 0x7 << 1);
     SUBGRF_WriteRegister(REG_OCP, 0x38);
 
-    /* 4. Set RF switch to TX and allow external PA / SP3T switch to settle */
+    /* 4. Set RF switch to TX */
     SUBGRF_SetSwitch(s_radio_pa_select, RFSWITCH_TX);
-    CPU2_Delay_Ms(2);
 
     /* 5. Transmit pure unmodulated carrier */
     SUBGRF_SetTxContinuousWave();

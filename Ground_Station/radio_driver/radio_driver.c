@@ -204,7 +204,7 @@ void SUBGRF_Init( DioIrqHandler dioIrq )
     // Initialize TCXO control
     if (1U == RBI_IsTCXO() )
     {
-        SUBGRF_SetTcxoMode( TCXO_CTRL_VOLTAGE, RF_WAKEUP_TIME << 6 ); // 10 ms (640 * 15.625 us)
+        SUBGRF_SetTcxoMode( TCXO_CTRL_VOLTAGE, RF_WAKEUP_TIME << 6 );// 100 ms
         SUBGRF_WriteRegister( REG_XTA_TRIM, 0x00 );
 
         /*enable calibration for cut1.1 and later*/
@@ -973,8 +973,8 @@ RadioError_t SUBGRF_GetDeviceErrors( void )
 
 void SUBGRF_ClearDeviceErrors( void )
 {
-    uint8_t buf[2] = { 0x00, 0x00 };
-    SUBGRF_WriteCommand( RADIO_CLR_ERROR, buf, 2 );
+    uint8_t buf[1] = { 0x00};
+    SUBGRF_WriteCommand( RADIO_CLR_ERROR, buf, 1 );
 }
 
 void SUBGRF_ClearIrqStatus( uint16_t irq )
