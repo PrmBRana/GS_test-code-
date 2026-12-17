@@ -91,9 +91,9 @@ extern "C" {
 
 /**
   * @brief Radio maximum wakeup time (in ms)
-  * @note override the default configuration of radio_driver.c
+  * @note override the default configuration of radio_driver.c (10 ms for Nucleo TCXO)
   */
-#define RF_WAKEUP_TIME              ( 1UL )
+#define RF_WAKEUP_TIME              ( 10UL )
 
 /**
   * @brief DCDC is enabled
