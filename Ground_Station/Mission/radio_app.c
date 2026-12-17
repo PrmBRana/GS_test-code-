@@ -71,6 +71,15 @@ void RadioApp_Init(
     uart2_printf(
         "RadioApp_Init: Radio.Init done\r\n");
 
+    /* Wake from Radio.Init()'s RadioSleep() and let 32 MHz TCXO stabilize
+     * before SetChannel() runs SUBGRF_CalibrateImage(). */
+    extern void CPU2_Delay_Ms(uint32_t ms);
+    SUBGRF_SetStandby(STDBY_RC);
+    SUBGRF_ClearDeviceErrors();
+    SUBGRF_SetStandby(STDBY_XOSC);
+    CPU2_Delay_Ms(10);
+    SUBGRF_ClearDeviceErrors();
+
     /*
      * TX/RX FIFO regions.
      */
@@ -223,6 +232,7 @@ void RadioApp_Send(
     extern void CPU2_Delay_Ms(uint32_t ms);
     SUBGRF_SetStandby(STDBY_XOSC);
     CPU2_Delay_Ms(5);
+    SUBGRF_ClearDeviceErrors();
     SUBGRF_SetPacketType(PACKET_TYPE_GFSK);
 
     /* 2. Configure RF frequency */
@@ -261,20 +271,17 @@ void RadioApp_Send(
     if (s_radio_pa_select == RFO_LP)
     {
         int8_t lp_pwr = (s_radio_tx_power_dbm > 14) ? 14 : s_radio_tx_power_dbm;
-        SUBGRF_SetPaConfig(0x04, 0x00, 0x01, 0x01);
         SUBGRF_SetTxParams(RFO_LP, lp_pwr, RADIO_RAMP_200_US);
     }
     else
     {
-        SUBGRF_SetPaConfig(0x04, 0x07, 0x00, 0x01);
         SUBGRF_SetTxParams(RFO_HP, s_radio_tx_power_dbm, RADIO_RAMP_200_US);
-        SUBGRF_WriteRegister(REG_TX_CLAMP, SUBGRF_ReadRegister(REG_TX_CLAMP) | (0x0F << 1));
     }
     SUBGRF_WriteRegister(REG_DRV_CTRL, 0x7 << 1);
-    SUBGRF_WriteRegister(REG_OCP, 0x38); /* 160 mA current limit */
 
-    /* 6. Set RF switch to TX */
+    /* 6. Set RF switch to TX and allow external PA / SP3T switch to settle */
     SUBGRF_SetSwitch(s_radio_pa_select, RFSWITCH_TX);
+    CPU2_Delay_Ms(2);
 
     /* 7. Set buffer base and write payload to TX FIFO */
     SUBGRF_SetBufferBaseAddress(SUBGHZ_TX_BUFFER_BASE, SUBGHZ_RX_BUFFER_BASE);
@@ -309,7 +316,10 @@ void RadioApp_Send(
 
 void RadioApp_ForceOpenGfskParams(void)
 {
+    extern void CPU2_Delay_Ms(uint32_t ms);
     SUBGRF_SetStandby(STDBY_XOSC);
+    CPU2_Delay_Ms(5);
+    SUBGRF_ClearDeviceErrors();
     SUBGRF_SetPacketType(PACKET_TYPE_GFSK);
 
     PacketParams_t packetParams;
@@ -484,22 +494,21 @@ void RadioApp_TransmitCarrier(
     SUBGRF_SetRfFrequency(frequencyHz);
 
     /* 3. Configure PA configuration and output power */
+    SUBGRF_ClearDeviceErrors();
     if (s_radio_pa_select == RFO_LP)
     {
         int8_t lp_pwr = (s_radio_tx_power_dbm > 14) ? 14 : s_radio_tx_power_dbm;
-        SUBGRF_SetPaConfig(0x04, 0x00, 0x01, 0x01);
         SUBGRF_SetTxParams(RFO_LP, lp_pwr, RADIO_RAMP_200_US);
     }
     else
     {
-        SUBGRF_SetPaConfig(0x04, 0x07, 0x00, 0x01);
         SUBGRF_SetTxParams(RFO_HP, s_radio_tx_power_dbm, RADIO_RAMP_200_US);
     }
     SUBGRF_WriteRegister(REG_DRV_CTRL, 0x7 << 1);
-    SUBGRF_WriteRegister(REG_OCP, 0x38);
 
-    /* 4. Set RF switch to TX */
+    /* 4. Set RF switch to TX and allow external PA / SP3T switch to settle */
     SUBGRF_SetSwitch(s_radio_pa_select, RFSWITCH_TX);
+    CPU2_Delay_Ms(2);
 
     /* 5. Transmit pure unmodulated carrier */
     SUBGRF_SetTxContinuousWave();

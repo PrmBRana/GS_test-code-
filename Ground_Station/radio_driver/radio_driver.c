@@ -204,13 +204,15 @@ void SUBGRF_Init( DioIrqHandler dioIrq )
     // Initialize TCXO control
     if (1U == RBI_IsTCXO() )
     {
-        SUBGRF_SetTcxoMode( TCXO_CTRL_VOLTAGE, RF_WAKEUP_TIME << 6 );// 100 ms
+        SUBGRF_SetTcxoMode( TCXO_CTRL_VOLTAGE, RF_WAKEUP_TIME << 6 ); // 10 ms (640 * 15.625 us)
         SUBGRF_WriteRegister( REG_XTA_TRIM, 0x00 );
 
         /*enable calibration for cut1.1 and later*/
         CalibrationParams_t calibParam;
         calibParam.Value = 0x7F;
         SUBGRF_Calibrate( calibParam );
+        RADIO_DELAY_MS( 10 );
+        SUBGRF_ClearDeviceErrors( );
     }
     else
     {

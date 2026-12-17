@@ -53,101 +53,91 @@
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN PFP */
+/* Ensure PA1, PA8, PC3, PC4, PC5 clocks stay enabled and remain push-pull
+ * outputs in case CPU1 (NuttX) reconfigures PA1 (button) or PA8 after boot. */
+static void RBI_EnsureRfPinsOutput(void)
+{
+    uint32_t clk = RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOCEN;
+    RCC->AHB2ENR     |= clk;
+    RCC->C2AHB2ENR   |= clk;
+    RCC->AHB2SMENR   |= clk;
+    RCC->C2AHB2SMENR |= clk;
 
+    /* PA1 (LNA_EN) and PA8 (PA_EN): General-purpose output (01b), Push-Pull */
+    GPIOA->MODER  = (GPIOA->MODER & ~((3UL << 2) | (3UL << 16)))
+                  | ((1UL << 2) | (1UL << 16));
+    GPIOA->OTYPER &= ~((1UL << 1) | (1UL << 8));
+
+    /* PC3 (FE_CTRL3), PC4 (FE_CTRL1), PC5 (FE_CTRL2): Output (01b), Push-Pull */
+    GPIOC->MODER  = (GPIOC->MODER & ~((3UL << 6) | (3UL << 8) | (3UL << 10)))
+                  | ((1UL << 6) | (1UL << 8) | (1UL << 10));
+    GPIOC->OTYPER &= ~((1UL << 3) | (1UL << 4) | (1UL << 5));
+}
 /* USER CODE END PFP */
 
 /* Exported functions --------------------------------------------------------*/
 int32_t RBI_Init(void)
 {
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    RBI_EnsureRfPinsOutput();
 
-    __HAL_RCC_GPIOA_CLK_ENABLE();
-    __HAL_RCC_GPIOC_CLK_ENABLE();
+    /* Very high speed, no pull-up/pull-down on PA1, PA8, PC3, PC4, PC5 */
+    GPIOA->OSPEEDR |= ((3UL << 2) | (3UL << 16));
+    GPIOA->PUPDR   &= ~((3UL << 2) | (3UL << 16));
+    GPIOC->OSPEEDR |= ((3UL << 6) | (3UL << 8) | (3UL << 10));
+    GPIOC->PUPDR   &= ~((3UL << 6) | (3UL << 8) | (3UL << 10));
 
-    /* Ensure AHB2 GPIO clock enabled in both CPU domains */
-    RCC->AHB2ENR   |= (RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOCEN);
-    RCC->C2AHB2ENR |= (RCC_C2AHB2ENR_GPIOAEN | RCC_C2AHB2ENR_GPIOCEN);
-
-    /*
-     * External PA Enable Pin (PA8 in old reference hardware):
-     *   PA8 = External PA Enable
-     */
-    GPIO_InitStruct.Pin   = GPIO_PIN_8;
-    GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull  = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-    /*
-     * STM32WL55 Nucleo Board RF Switch:
-     *   PC3 = FE_CTRL3 (RF Switch Power: Active HIGH)
-     *   PC4 = FE_CTRL1
-     *   PC5 = FE_CTRL2
-     */
-    GPIO_InitStruct.Pin   = GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5;
-    GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull  = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-    /* Default: All OFF */
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_PIN_RESET);
+    /* Default: All OFF (PA8=0, PA1=0, PC3=0, PC4=0, PC5=0) */
+    GPIOA->BSRR = ((uint32_t)(GPIO_PIN_8 | GPIO_PIN_1) << 16);
+    GPIOC->BSRR = ((uint32_t)(GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5) << 16);
 
     return 0;
 }
 
 int32_t RBI_DeInit(void)
 {
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_PIN_RESET);
+    GPIOA->BSRR = ((uint32_t)(GPIO_PIN_8 | GPIO_PIN_1) << 16);
+    GPIOC->BSRR = ((uint32_t)(GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5) << 16);
 
-    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_8);
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_8 | GPIO_PIN_1);
     HAL_GPIO_DeInit(GPIOC, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5);
     return 0;
 }
 
 int32_t RBI_ConfigRFSwitch(RBI_Switch_TypeDef Config)
 {
-    /* Ensure GPIOA and GPIOC clocks stay active in CPU2 domain */
-    RCC->C2AHB2ENR |= (RCC_C2AHB2ENR_GPIOAEN | RCC_C2AHB2ENR_GPIOCEN);
+    /* Ensure GPIOA and GPIOC clocks and output modes stay active in CPU2 domain */
+    RBI_EnsureRfPinsOutput();
 
     switch (Config)
     {
     case RBI_SWITCH_RFO_HP:
-        /* Nucleo-WL55JC2 High Power TX (+22 dBm) to SMA:
-         * PA8 = External PA Enable ON
-         * PC3 = 1 (CTRL3), PC4 = 0 (CTRL1), PC5 = 1 (CTRL2) */
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_SET);
+        /* High Power TX (+22 dBm):
+         * Custom board: PA8 = 1 (PA ON), PA1 = 0 (LNA OFF)
+         * Nucleo-WL55JC2: PC3 = 1 (CTRL3), PC4 = 0 (CTRL1), PC5 = 1 (CTRL2) */
+        GPIOA->BSRR = GPIO_PIN_8 | ((uint32_t)GPIO_PIN_1 << 16);
+        GPIOC->BSRR = GPIO_PIN_3 | GPIO_PIN_5 | ((uint32_t)GPIO_PIN_4 << 16);
         break;
 
     case RBI_SWITCH_RFO_LP:
-        /* Nucleo-WL55JC Low Power TX (+14 dBm) to SMA (UM2592 Table 12):
-         * PA8 = External PA Enable ON
-         * PC3 = 1 (CTRL3), PC4 = 1 (CTRL1), PC5 = 1 (CTRL2) */
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_SET);
+        /* Low Power TX (+14 dBm):
+         * Custom board: PA8 = 1 (PA ON), PA1 = 0 (LNA OFF)
+         * Nucleo-WL55JC2 (UM2592 Table 12): PC3 = 1 (CTRL3), PC4 = 1 (CTRL1), PC5 = 1 (CTRL2) */
+        GPIOA->BSRR = GPIO_PIN_8 | ((uint32_t)GPIO_PIN_1 << 16);
+        GPIOC->BSRR = GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5;
         break;
 
     case RBI_SWITCH_RX:
-        /* Ground Station RX from SMA:
-         * PA8 = External PA Enable OFF
-         * PC3 = 1 (CTRL3), PC4 = 1 (CTRL1), PC5 = 0 (CTRL2) */
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_4, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_5, GPIO_PIN_RESET);
+        /* Ground Station RX:
+         * Custom board: PA8 = 0 (PA OFF), PA1 = 1 (LNA ON)
+         * Nucleo-WL55JC2: PC3 = 1 (CTRL3), PC4 = 1 (CTRL1), PC5 = 0 (CTRL2) */
+        GPIOA->BSRR = GPIO_PIN_1 | ((uint32_t)GPIO_PIN_8 << 16);
+        GPIOC->BSRR = GPIO_PIN_3 | GPIO_PIN_4 | ((uint32_t)GPIO_PIN_5 << 16);
         break;
 
     case RBI_SWITCH_OFF:
     default:
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5, GPIO_PIN_RESET);
+        GPIOA->BSRR = ((uint32_t)(GPIO_PIN_8 | GPIO_PIN_1) << 16);
+        GPIOC->BSRR = ((uint32_t)(GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5) << 16);
         break;
     }
 
@@ -171,8 +161,8 @@ int32_t RBI_GetTxConfig(void)
    *       on maximum output power that the board can deliver*/
   return BSP_RADIO_GetTxConfig();
 #else
-  /* 2/ Board has a fixed external PA wired to the SX1262 RFO_HP pin */
-  int32_t retcode = RBI_CONF_RFO_HP;
+  /* 2/ Support both RFO_HP (>15 dBm, up to +22 dBm) and RFO_LP (<=15 dBm) */
+  int32_t retcode = RBI_CONF_RFO_LP_HP;
   /* USER CODE BEGIN RBI_GetTxConfig_2 */
   /* USER CODE END RBI_GetTxConfig_2 */
   return retcode;
