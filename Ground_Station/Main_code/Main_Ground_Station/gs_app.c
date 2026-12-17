@@ -262,14 +262,12 @@ static void GS_Radio_Idle(void)
  * ========================================================================== */
 static void GS_Print_RF_Pins(void)
 {
-    RadioError_t err = SUBGRF_GetDeviceErrors();
-    uart2_printf("  [RF] PA8=%d PA1=%d PC3=%d PC4=%d PC5=%d Err=0x%04X\r\n",
+    uart2_printf("  [RF] PA8=%d PA1=%d PC3=%d PC4=%d PC5=%d\r\n",
                  (int)HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_8),
                  (int)HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1),
                  (int)HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_3),
                  (int)HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_4),
-                 (int)HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_5),
-                 (unsigned)err.Value);
+                 (int)HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_5));
 }
 
 /* ============================================================================
@@ -1272,6 +1270,7 @@ void GS_Print_Status(void)
                  (int)CwRx_GetNoiseDbm(), (int)CwRx_GetPeakDbm());
     uart2_printf("  Auto-Command  : %s\r\n", s_auto_cmd_enabled ? "ON" : "OFF");
     GS_Print_RF_Pins();
+    uart2_printf("  RadioErr      : 0x%04X\r\n", (unsigned)SUBGRF_GetDeviceErrors().Value);
     uart2_puts("=============================\r\n");
 }
 

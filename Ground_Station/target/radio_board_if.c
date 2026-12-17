@@ -161,8 +161,8 @@ int32_t RBI_GetTxConfig(void)
    *       on maximum output power that the board can deliver*/
   return BSP_RADIO_GetTxConfig();
 #else
-  /* 2/ Support both RFO_HP (>15 dBm, up to +22 dBm) and RFO_LP (<=15 dBm) */
-  int32_t retcode = RBI_CONF_RFO_LP_HP;
+  /* 2/ Board uses SX1262 RFO_HP (+22 dBm) as default TX path */
+  int32_t retcode = RBI_CONF_RFO_HP;
   /* USER CODE BEGIN RBI_GetTxConfig_2 */
   /* USER CODE END RBI_GetTxConfig_2 */
   return retcode;
