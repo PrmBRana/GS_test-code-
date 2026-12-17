@@ -176,7 +176,7 @@ g_vectors:
 
 
 /* IRQ28 USART2 */
-.word Default_Handler
+.word USART2_IRQHandler
 
 
 /* IRQ29 LPUART1 */

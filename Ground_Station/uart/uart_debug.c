@@ -140,37 +140,38 @@ static void uart_rx_push(uint8_t b)
 static void uart_rx_drain(void);
 /*
  * ==========================================================================
- * LPUART1 REGISTERS (PA2/PA3 ST-Link VCP)
- * Base: 0x40008000UL (APB1 Peripheral)
+ * USART2 REGISTERS (PA2/PA3 ST-Link VCP on Nucleo-WL55JC2 & first working code)
+ * Base: 0x40004400UL (APB1 Peripheral)
  * ==========================================================================
  */
 
-#ifndef LPUART1_BASE
-#define LPUART1_BASE      0x40008000UL
+#ifndef USART2_BASE
+#define USART2_BASE       0x40004400UL
 #endif
 
-#define LPUART1_CR1       (*(volatile uint32_t *)(LPUART1_BASE + 0x00UL))
-#define LPUART1_BRR       (*(volatile uint32_t *)(LPUART1_BASE + 0x0CUL))
-#define LPUART1_ISR       (*(volatile uint32_t *)(LPUART1_BASE + 0x1CUL))
-#define LPUART1_ICR       (*(volatile uint32_t *)(LPUART1_BASE + 0x20UL))
-#define LPUART1_RDR       (*(volatile uint32_t *)(LPUART1_BASE + 0x24UL))
-#define LPUART1_TDR       (*(volatile uint32_t *)(LPUART1_BASE + 0x28UL))
+#define USART2_CR1        (*(volatile uint32_t *)(USART2_BASE + 0x00UL))
+#define USART2_CR2        (*(volatile uint32_t *)(USART2_BASE + 0x04UL))
+#define USART2_CR3        (*(volatile uint32_t *)(USART2_BASE + 0x08UL))
+#define USART2_BRR        (*(volatile uint32_t *)(USART2_BASE + 0x0CUL))
+#define USART2_ISR        (*(volatile uint32_t *)(USART2_BASE + 0x1CUL))
+#define USART2_ICR        (*(volatile uint32_t *)(USART2_BASE + 0x20UL))
+#define USART2_RDR        (*(volatile uint32_t *)(USART2_BASE + 0x24UL))
+#define USART2_TDR        (*(volatile uint32_t *)(USART2_BASE + 0x28UL))
 
-#define LPUART1_BRR_48MHZ_115200  106667UL
 #define UART_BAUDRATE_TARGET      115200UL
 
-/* CPU1 & CPU2 APB1ENR2 / APB1SMENR2 registers for LPUART1 */
-#define RCC_APB1ENR2      (*(volatile uint32_t *)0x5800005CUL)
-#define RCC_C2APB1ENR2    (*(volatile uint32_t *)0x5800015CUL)
-#define RCC_APB1SMENR2    (*(volatile uint32_t *)0x5800007CUL)
-#define RCC_C2APB1SMENR2  (*(volatile uint32_t *)0x5800017CUL)
+/* CPU1 & CPU2 APB1ENR1 / APB1SMENR1 / APB1RSTR1 registers for USART2 (bit 17) */
+#define RCC_APB1RSTR1     (*(volatile uint32_t *)0x58000038UL)
+#define RCC_APB1ENR1      (*(volatile uint32_t *)0x58000058UL)
+#define RCC_C2APB1ENR1    (*(volatile uint32_t *)0x58000158UL)
+#define RCC_APB1SMENR1    (*(volatile uint32_t *)0x58000078UL)
+#define RCC_C2APB1SMENR1  (*(volatile uint32_t *)0x58000178UL)
 #define GPIOA_AFRL        (*(volatile uint32_t *)0x48000020UL)
 
 static uint32_t s_rcc_cfgr_snap   = 0;
 static uint32_t s_rcc_msi_snap    = 0;
 static uint32_t s_rcc_pll_snap    = 0;
-static uint32_t s_usart1_brr      = USART1_BRR_48MHZ_115200;
-static uint32_t s_lpuart1_brr     = LPUART1_BRR_48MHZ_115200;
+static uint32_t s_usart_brr       = USART1_BRR_48MHZ_115200;
 
 /* Static printf buffer (640 B): keeps large HK/CAMERA JSON off the 1 KB M0+ stack
  * and avoids truncating ~500-byte HK JSON telemetry lines. */
@@ -189,35 +190,29 @@ static void uart_compute_brr(void)
     uint32_t ubrr = (sysclk + (UART_BAUDRATE_TARGET / 2UL)) / UART_BAUDRATE_TARGET;
     if (ubrr < 16UL)
         ubrr = 16UL;
-    s_usart1_brr = ubrr;
-
-    /* LPUART1 BRR = 256 * f_ck / baud (valid range: 0x300 .. 0xFFFFF) */
-    uint32_t lpbrr = (uint32_t)(((uint64_t)sysclk * 256ULL + (UART_BAUDRATE_TARGET / 2ULL)) / UART_BAUDRATE_TARGET);
-    if (lpbrr < 0x300UL)
-        lpbrr = 0x300UL;
-    else if (lpbrr > 0xFFFFFUL)
-        lpbrr = 0xFFFFFUL;
-    s_lpuart1_brr = lpbrr;
+    s_usart_brr = ubrr;
 }
 
 static void uart_program_peripherals(void)
 {
-    /* Select SYSCLK as kernel clock for both USART1 and LPUART1 */
-    RCC_CCIPR = (RCC_CCIPR & ~((3UL << 0) | (3UL << 10))) | ((1UL << 0) | (1UL << 10));
+    /* Select SYSCLK (01b) as kernel clock for both USART1 (bits 1:0) and USART2 (bits 3:2) */
+    RCC_CCIPR = (RCC_CCIPR & ~((3UL << 0) | (3UL << 2))) | ((1UL << 0) | (1UL << 2));
 
     /* USART1 (PA9/PA10) */
     USART1_CR1 = 0;
     USART1_CR2 = 0;
     USART1_CR3 = 0;
-    USART1_BRR = s_usart1_brr;
+    USART1_BRR = s_usart_brr;
     USART1_ICR = 0xFFFFFFFFUL;
     USART1_CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_RXNEIE;
 
-    /* LPUART1 (PA2/PA3 ST-LINK VCP on NUCLEO-WL55JC2) */
-    LPUART1_CR1 = 0;
-    LPUART1_BRR = s_lpuart1_brr;
-    LPUART1_ICR = 0xFFFFFFFFUL;
-    LPUART1_CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_RXNEIE;
+    /* USART2 (PA2/PA3 ST-LINK VCP on NUCLEO-WL55JC2 & reference transmitter) */
+    USART2_CR1 = 0;
+    USART2_CR2 = 0;
+    USART2_CR3 = 0;
+    USART2_BRR = s_usart_brr;
+    USART2_ICR = 0xFFFFFFFFUL;
+    USART2_CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_RXNEIE;
 }
 
 static void uart_sync_clock_if_changed(void)
@@ -230,7 +225,7 @@ static void uart_sync_clock_if_changed(void)
 
     /* Wait briefly for any in-flight shift register byte before changing BRR */
     for (uint32_t t = 10000UL; t > 0 && ((USART1_ISR & USART_ISR_TC) == 0); t--) {}
-    for (uint32_t t = 10000UL; t > 0 && ((LPUART1_ISR & USART_ISR_TC) == 0); t--) {}
+    for (uint32_t t = 10000UL; t > 0 && ((USART2_ISR & USART_ISR_TC) == 0); t--) {}
 
     uart_compute_brr();
     uart_program_peripherals();
@@ -243,7 +238,6 @@ static void uart_rx_drain_isr(void)
     uint32_t u_isr = USART1_ISR;
     if (u_isr & (USART_ISR_FE | USART_ISR_NE))
     {
-        /* Discard corrupt byte from noise/framing error (e.g. unconnected RX pin) */
         if (u_isr & USART_ISR_RXNE)
             (void)USART1_RDR;
         USART1_ICR = USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE;
@@ -255,19 +249,19 @@ static void uart_rx_drain_isr(void)
     while (USART1_ISR & USART_ISR_RXNE)
         uart_rx_push((uint8_t)(USART1_RDR & 0xFFUL));
 
-    uint32_t lp_isr = LPUART1_ISR;
-    if (lp_isr & (USART_ISR_FE | USART_ISR_NE))
+    uint32_t u2_isr = USART2_ISR;
+    if (u2_isr & (USART_ISR_FE | USART_ISR_NE))
     {
-        if (lp_isr & USART_ISR_RXNE)
-            (void)LPUART1_RDR;
-        LPUART1_ICR = USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE;
+        if (u2_isr & USART_ISR_RXNE)
+            (void)USART2_RDR;
+        USART2_ICR = USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE;
     }
-    else if (lp_isr & USART_ISR_ORE)
+    else if (u2_isr & USART_ISR_ORE)
     {
-        LPUART1_ICR = USART_ISR_ORE;
+        USART2_ICR = USART_ISR_ORE;
     }
-    while (LPUART1_ISR & USART_ISR_RXNE)
-        uart_rx_push((uint8_t)(LPUART1_RDR & 0xFFUL));
+    while (USART2_ISR & USART_ISR_RXNE)
+        uart_rx_push((uint8_t)(USART2_RDR & 0xFFUL));
 }
 
 static void uart_rx_drain(void)
@@ -279,6 +273,7 @@ static void uart_rx_drain(void)
 }
 
 void USART1_IRQHandler(void)  { uart_rx_drain_isr(); }
+void USART2_IRQHandler(void)  { uart_rx_drain_isr(); }
 void LPUART1_IRQHandler(void) { uart_rx_drain_isr(); }
 
 /*
@@ -302,8 +297,8 @@ void uart1_init(void)
    * 2. Configure GPIOA pins:
    *    - PA9  = USART1_TX (AF7)
    *    - PA10 = USART1_RX (AF7)
-   *    - PA2  = LPUART1_TX (AF8)
-   *    - PA3  = LPUART1_RX (AF8)
+   *    - PA2  = USART2_TX (AF7)  <-- ST-Link VCP & reference transmitter
+   *    - PA3  = USART2_RX (AF7)
    */
 
   /* MODER: Alternate Function (10b) for PA2, PA3, PA9, PA10 */
@@ -320,43 +315,47 @@ void uart1_init(void)
   GPIOA_PUPDR &= ~((3UL << 4) | (3UL << 6) | (3UL << 18) | (3UL << 20));
   GPIOA_PUPDR |=  ((1UL << 4) | (1UL << 6) | (1UL << 18) | (1UL << 20));
 
-  /* AFRL: PA2 (AF8 = LPUART1_TX, bits 11:8), PA3 (AF8 = LPUART1_RX, bits 15:12) */
+  /* AFRL: PA2 (AF7 = USART2_TX, bits 11:8), PA3 (AF7 = USART2_RX, bits 15:12) */
   GPIOA_AFRL &= ~((0xFUL << 8) | (0xFUL << 12));
-  GPIOA_AFRL |=  ((8UL << 8)   | (8UL << 12));
+  GPIOA_AFRL |=  ((7UL << 8)   | (7UL << 12));
 
   /* AFRH: PA9 (AF7 = USART1_TX, bits 7:4), PA10 (AF7 = USART1_RX, bits 11:8) */
   GPIOA_AFRH &= ~((0xFUL << 4) | (0xFUL << 8));
   GPIOA_AFRH |=  ((7UL << 4)   | (7UL << 8));
 
   /*
-   * 3. Enable USART1 (APB2 bit 14) and LPUART1 (APB1 bit 0) clocks
+   * 3. Enable USART1 (APB2 bit 14) and USART2 (APB1 bit 17) clocks
    */
   RCC_APB2ENR     |= (1UL << 14);
   RCC_C2APB2ENR   |= (1UL << 14);
   RCC_APB2SMENR   |= (1UL << 14);
   RCC_C2APB2SMENR |= (1UL << 14);
 
-  RCC_APB1ENR2     |= (1UL << 0);
-  RCC_C2APB1ENR2   |= (1UL << 0);
-  RCC_APB1SMENR2   |= (1UL << 0);
-  RCC_C2APB1SMENR2 |= (1UL << 0);
+  RCC_APB1ENR1     |= (1UL << 17);
+  RCC_C2APB1ENR1   |= (1UL << 17);
+  RCC_APB1SMENR1   |= (1UL << 17);
+  RCC_C2APB1SMENR1 |= (1UL << 17);
+
+  /* Clean reset of USART2 (matches working reference transmitter) */
+  RCC_APB1RSTR1 |=  (1UL << 17);
+  RCC_APB1RSTR1 &= ~(1UL << 17);
 
   /*
    * 4. Compute BRR from active SYSCLK (4 MHz MSI / 16 MHz HSI / 32 MHz HSE / 48 MHz PLL)
-   *    and initialize USART1 (PA9/PA10) + LPUART1 (PA2/PA3 ST-LINK VCP)
+   *    and initialize USART1 (PA9/PA10) + USART2 (PA2/PA3 ST-LINK VCP)
    */
   uart_compute_brr();
   uart_program_peripherals();
 
   NVIC_SetPriority(USART1_IRQn, 3);
-  NVIC_SetPriority(LPUART1_IRQn, 3);
+  NVIC_SetPriority(USART2_IRQn, 3);
   NVIC_EnableIRQ(USART1_IRQn);
-  NVIC_EnableIRQ(LPUART1_IRQn);
+  NVIC_EnableIRQ(USART2_IRQn);
 }
 
 /*
  * ==========================================================================
- * uart1_putc - Emits to BOTH USART1 (PA9) and LPUART1 (PA2)
+ * uart1_putc - Emits to BOTH USART1 (PA9) and USART2 (PA2)
  * ==========================================================================
  */
 
@@ -366,21 +365,17 @@ void uart1_putc(char c)
 
   /* Re-enable CPU2 clock gates in case M4 cleared them during its boot cycle */
   RCC_C2APB2ENR  |= (1UL << 14);   /* USART1 */
-  RCC_C2APB1ENR2 |= (1UL << 0);    /* LPUART1 */
+  RCC_C2APB1ENR1 |= (1UL << 17);   /* USART2 */
 
   /* Auto-adapt baud rate & SysTick if CPU1 (M4) changed SYSCLK after boot */
   uart_sync_clock_if_changed();
 
-  /* -----------------------------------------------------------------------
-   * USART1 (PA9 / PA10) - external USB-UART header console
-   * 1 byte @ 115200 8N1 = ~86.8 us; 20000 iterations (~2.5 ms @ 48 MHz)
-   * avoids dropping characters mid-JSON while staying bounded.
-   * --------------------------------------------------------------------- */
+  /* USART1 (PA9 / PA10) - external USB-UART header console */
   if ((USART1_CR1 & (USART_CR1_UE | USART_CR1_TE)) != (USART_CR1_UE | USART_CR1_TE))
     {
       RCC_CCIPR = (RCC_CCIPR & ~(3UL << 0)) | (1UL << 0);
       USART1_CR1 = 0;
-      USART1_BRR = s_usart1_brr;
+      USART1_BRR = s_usart_brr;
       USART1_ICR = 0xFFFFFFFFUL;
       USART1_CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_RXNEIE;
     }
@@ -393,25 +388,22 @@ void uart1_putc(char c)
     if (t > 0) { USART1_TDR = (uint32_t)(uint8_t)c; }
   }
 
-  /* -----------------------------------------------------------------------
-   * LPUART1 (PA2 / PA3) - NUCLEO-WL55JC2 onboard ST-LINK VCP (/dev/ttyACM*)
-   * Re-enable if cleared so ST-LINK VCP never goes permanently silent.
-   * --------------------------------------------------------------------- */
-  if ((LPUART1_CR1 & (USART_CR1_UE | USART_CR1_TE)) != (USART_CR1_UE | USART_CR1_TE))
+  /* USART2 (PA2 / PA3) - NUCLEO-WL55JC2 onboard ST-LINK VCP (/dev/ttyACM*) */
+  if ((USART2_CR1 & (USART_CR1_UE | USART_CR1_TE)) != (USART_CR1_UE | USART_CR1_TE))
     {
-      RCC_CCIPR = (RCC_CCIPR & ~(3UL << 10)) | (1UL << 10);
-      LPUART1_CR1 = 0;
-      LPUART1_BRR = s_lpuart1_brr;
-      LPUART1_ICR = 0xFFFFFFFFUL;
-      LPUART1_CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_RXNEIE;
+      RCC_CCIPR = (RCC_CCIPR & ~(3UL << 2)) | (1UL << 2);
+      USART2_CR1 = 0;
+      USART2_BRR = s_usart_brr;
+      USART2_ICR = 0xFFFFFFFFUL;
+      USART2_CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE | USART_CR1_RXNEIE;
     }
 
-  if (LPUART1_ISR & 0x1FUL) { LPUART1_ICR = 0x1FUL; }
+  if (USART2_ISR & 0x0FUL) { USART2_ICR = 0x0FUL; }
 
   {
     uint32_t t = 20000UL;
-    while (((LPUART1_ISR & USART_ISR_TXE) == 0) && (t > 0)) { t--; }
-    if (t > 0) { LPUART1_TDR = (uint32_t)(uint8_t)c; }
+    while (((USART2_ISR & USART_ISR_TXE) == 0) && (t > 0)) { t--; }
+    if (t > 0) { USART2_TDR = (uint32_t)(uint8_t)c; }
   }
 }
 
