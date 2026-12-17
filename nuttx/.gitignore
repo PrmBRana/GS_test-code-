@@ -66,6 +66,7 @@ etctmp/
 /nuttx32
 /nuttx-*
 /nuttx.*
+!/nuttx.bin
 /nuttx_user*
 /staging
 **/tags

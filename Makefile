@@ -67,12 +67,13 @@ build_gs:
 # This writes ONLY to sectors 0-99 (200 KB max).
 # CPU2 at 0x08032000 (sectors 100-127) is strictly preserved!
 # ==========================================================================
-flash_M4: $(M4_DIR)/.config
+flash_M4:
 	@if [ ! -f $(M4_DIR)/nuttx.bin ]; then \
-	  echo "$(M4_DIR)/nuttx.bin not found. Building NuttX..."; \
+	  echo "$(M4_DIR)/nuttx.bin not found. Configuring and building NuttX..."; \
+	  [ -f $(M4_DIR)/.config ] || (cd $(M4_DIR) && ./tools/configure.sh -l $(M4_CONFIG)); \
 	  $(MAKE) -C $(M4_DIR); \
 	fi
-	@echo "Flashing Satellite CPU1 (NuttX) to 0x08000000 using OpenOCD (Page 99 flags & CPU2 preserved, PB8 WDT safe)..."
+	@echo "Flashing CPU1 (NuttX M4) to 0x08000000 using OpenOCD (Page 99 & CPU2 at 0x08032000 preserved)..."
 	@bash ./flash_wdt_safe.sh $(M4_DIR)/nuttx.bin 0x08000000 0 98
 
 # ==========================================================================
@@ -93,6 +94,14 @@ flash_M0:
 flash_GS:
 	@echo ">>> Flashing Ground Station M0+ from $(GS_CPU2_DIR)..."
 	$(MAKE) -C $(GS_CPU2_DIR) flash_GS
+
+# One-command clone-and-flash for a fresh Ground Station board (M4 + M0+, no build/config needed)
+flash_GS_board:
+	@echo ">>> [1/2] Flashing CPU1 (M4 CPU2-boot-only) to 0x08000000..."
+	@bash ./flash_wdt_safe.sh $(M4_DIR)/nuttx.bin 0x08000000 0 98
+	@echo ">>> [2/2] Flashing CPU2 (Ground Station M0+) to 0x08032000..."
+	@bash ./flash_wdt_safe.sh $(GS_CPU2_DIR)/gs_m0plus.bin 0x08032000 100 127
+	@echo ">>> Ground Station board flashed! Reset/power-cycle if first-time SBRV update."
 
 # ==========================================================================
 # CLEAN
@@ -118,4 +127,4 @@ legacy_gs_gui:
 build_gs_gui:
 	$(MAKE) -C Ground_Station/Desktop_GS_SOFTWARE-20261101T100316Z-1-001/Desktop_GS_SOFTWARE/NAST_GS_CODE build
 
-.PHONY: all build_all configure_m4 build_m4 build_sat_m0 build_gs flash_M4 flash_M0 flash_GS clean clean_m0 gs_gui desktop_gs run_gs_gui run_gs legacy_gs_gui build_gs_gui
+.PHONY: all build_all configure_m4 build_m4 build_sat_m0 build_gs flash_M4 flash_M0 flash_GS flash_GS_board clean clean_m0 gs_gui desktop_gs run_gs_gui run_gs legacy_gs_gui build_gs_gui
