@@ -473,9 +473,27 @@ namespace OpenBirdsOperation
                              (raw[70] == 0x66 && raw[71] == 0xBB) ||
                              (raw[70] == 0xBB && raw[71] == 0x66));
 
-            if (!pkt.Footer1Ok && pkt.Footer2Ok)
+            // CRC16 & End Footer at bytes 124..127
+            pkt.CRC16 = BitConverter.ToUInt16(raw, 124);
+            pkt.EndFooter = BitConverter.ToUInt16(raw, 126);
+            pkt.EndFooterOk = (pkt.EndFooter == 0xAACC || pkt.EndFooter == 0xCCAA ||
+                               (raw[126] == 0xAA && raw[127] == 0xCC) ||
+                               (raw[126] == 0xCC && raw[127] == 0xAA));
+
+            // Reject corrupted/non-HK packets before unpacking ADC1/ADC2
+            if (!pkt.Footer2Ok || !pkt.EndFooterOk)
             {
-                // HK2 (/mnt/hk2/imu.bin): Gyro (dps*100) + Mag (uT*10) packed at bytes 0..11
+                return null;
+            }
+
+            if (!pkt.Footer1Ok)
+            {
+                // HK2 (/mnt/hk2/imu.bin): bytes 12..69 must be zero-padded
+                for (int i = 12; i < 70; i++)
+                {
+                    if (raw[i] != 0x00) return null;
+                }
+                // Gyro (dps*100) + Mag (uT*10) packed at bytes 0..11
                 pkt.IsHk2ImuOnly = true;
                 pkt.HkType = "HK2";
                 pkt.GyroX = BitConverter.ToInt16(raw, 0);
@@ -540,13 +558,6 @@ namespace OpenBirdsOperation
             pkt.Seq = BitConverter.ToUInt32(raw, 72);
             pkt.TimestampMs = BitConverter.ToUInt32(raw, 76);
             pkt.TotalSent = BitConverter.ToUInt32(raw, 80);
-
-            // CRC16 & End Footer at bytes 124..127
-            pkt.CRC16 = BitConverter.ToUInt16(raw, 124);
-            pkt.EndFooter = BitConverter.ToUInt16(raw, 126);
-            pkt.EndFooterOk = (pkt.EndFooter == 0xAACC || pkt.EndFooter == 0xCCAA ||
-                               (raw[126] == 0xAA && raw[127] == 0xCC) ||
-                               (raw[126] == 0xCC && raw[127] == 0xAA));
 
             return pkt;
         }
