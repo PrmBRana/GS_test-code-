@@ -202,6 +202,7 @@ namespace OpenBirdsOperation
                     {
                         lblLastText.Text = cwAccum;
                     }
+                    cwAccum = "";
                     if (mRssi.Success) SetRssi(int.Parse(mRssi.Groups[1].Value));
                     SetState("CARRIER", Color.FromArgb(21, 128, 61));
                     return;
@@ -213,11 +214,6 @@ namespace OpenBirdsOperation
                     {
                         string ch = mCh.Groups[1].Value;
                         string cur = cwAccum ?? "";
-                        if (IsCwBeaconComplete(cur))
-                        {
-                            lblLastText.Text = cur;
-                            cur = "";
-                        }
                         string curLive = lblLiveText.Text ?? "";
                         if (curLive.StartsWith("[") || curLive.StartsWith("(") || curLive.IndexOf("waiting", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
@@ -331,10 +327,10 @@ namespace OpenBirdsOperation
 
             // CW1: 2 voltages + 3 temperatures (e.g. 9NS2S2NEPAL 3.85V 4.20V 22.5C 24.0C 23.1C)
             if (vCount >= 2 && cCount >= 3) return true;
-            // CW2: 3 currents + status (e.g. 9NS2S2NEPAL 0.15A 0.35A 0.20A 1 0)
-            if (aCount >= 3 && tokens.Length >= 5) return true;
+            // CW2: callsign + 3 currents + 3 status numbers (24hRst, AntFlg, WdtRst)
+            if (aCount >= 3 && tokens.Length >= 7) return true;
 
-            if (tokens.Length >= 6 && (clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
+            if (tokens.Length >= 7 && (clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
             return false;
         }
 

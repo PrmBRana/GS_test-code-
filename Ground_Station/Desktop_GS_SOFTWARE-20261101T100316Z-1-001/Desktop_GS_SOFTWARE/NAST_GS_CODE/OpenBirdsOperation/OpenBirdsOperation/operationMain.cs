@@ -3923,6 +3923,7 @@ namespace OpenBirdsOperation
                     Match mRssi = Regex.Match(line, "\"rssi\"\\s*:\\s*(-?\\d+)");
                     int? rssi = mRssi.Success ? (int?)int.Parse(mRssi.Groups[1].Value) : null;
                     string last = inputDialogCW.IsCwBeaconComplete(cwAccumMain) ? cwAccumMain : null;
+                    cwAccumMain = "";
                     UpdateMainCwBanner("CARRIER", rssi, null, last, Color.FromArgb(21, 128, 61));
                     return;
                 }
@@ -3933,11 +3934,6 @@ namespace OpenBirdsOperation
                     {
                         string ch = mCh.Groups[1].Value;
                         string cur = cwAccumMain ?? "";
-                        if (inputDialogCW.IsCwBeaconComplete(cur))
-                        {
-                            UpdateMainCwBanner(null, null, null, cur, null);
-                            cur = "";
-                        }
                         string curLive = lblCwMainLive != null ? lblCwMainLive.Text : "";
                         if (curLive.StartsWith("[") || curLive.StartsWith("(") || curLive.IndexOf("waiting", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
@@ -3951,7 +3947,8 @@ namespace OpenBirdsOperation
                             cur += ch;
                         }
                         cwAccumMain = cur;
-                        UpdateMainCwBanner("KEYING", null, TailCw120(cur), null, Color.FromArgb(180, 83, 9));
+                        string lastTxt = inputDialogCW.IsCwBeaconComplete(cur) ? cur : null;
+                        UpdateMainCwBanner("KEYING", null, TailCw120(cur), lastTxt, Color.FromArgb(180, 83, 9));
                         lastCwCharSoundUtc = DateTime.UtcNow;
                         EnqueueCwMorseSound(ch);
                     }

@@ -3326,10 +3326,10 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
         # CW1 has 2 voltages ('V') and 3 temperatures ('C') (e.g. 9NS2S2NEPAL 3.85V 4.20V 22.5C 24.0C 23.1C)
         if v_count >= 2 and c_count >= 3:
             return True
-        # CW2 has 3 currents ('A') and 2 status numbers (e.g. 9NS2S2NEPAL 0.15A 0.35A 0.20A 1 0)
-        if a_count >= 3 and len(tokens) >= 5:
+        # CW2 has 3 currents ('A') and 3 status numbers (24hRst, AntFlg, WdtRst)
+        if a_count >= 3 and len(tokens) >= 7:
             return True
-        if len(tokens) >= 6 and any(call in clean for call in (SAT_CALLSIGN, "9NS2S2", "NEPAL")):
+        if len(tokens) >= 7 and any(call in clean for call in (SAT_CALLSIGN, "9NS2S2", "NEPAL")):
             return True
         return False
 
@@ -3715,19 +3715,16 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
                 elif t == "CWCAR":
                     rssi = obj.get("rssi", None)
                     ms = obj.get("ms", 0)
-                    # When a tuning carrier tone is emitted, do NOT erase the accumulated text or LAST
+                    # Save previous completed beacon to LAST and reset accumulator for new beacon
                     if _is_cw_beacon_complete(state.get("cw_accum", "")):
                         cw_last_var.set(state["cw_accum"])
+                    state["cw_accum"] = ""
                     update_cw_panel(state_txt="CARRIER", rssi=rssi, color="#15803D")
                     append_log(raw, "info")
                     return
                 elif t == "CWCHAR":
                     ch = obj.get("ch", "")
                     cur = state.get("cw_accum", "")
-                    # If previous accumulation was already complete, preserve it in LAST and start fresh
-                    if _is_cw_beacon_complete(cur):
-                        cw_last_var.set(cur)
-                        cur = ""
                     cur_live = cw_live_var.get()
                     if cur_live.startswith("[") or cur_live.startswith("(") or "waiting" in cur_live:
                         cur = ""
