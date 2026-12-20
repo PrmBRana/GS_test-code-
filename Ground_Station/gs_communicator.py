@@ -3525,12 +3525,14 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
                     else f"[0x{f_end:04X}]"
 
             # Update live telemetry dashboard cards
+            def _fmt_hk_temp(raw_val):
+                return "INVALID" if raw_val == -32768 else f"{raw_val/100.0:.2f} °C"
             _set_hk_card("vbat", f"{a1[0]/100.0:.2f} V")
             _set_hk_card("vsol", f"{a1[1]/100.0:.2f} V")
             _set_hk_card("vbus", f"{a1[2]/100.0:.2f} V")
-            _set_hk_card("t_ant", f"{a1[8]/10.0:.1f} °C")
-            _set_hk_card("t_bat", f"{a1[9]/10.0:.1f} °C")
-            _set_hk_card("t_bpb", f"{a1[10]/10.0:.1f} °C")
+            _set_hk_card("t_ant", _fmt_hk_temp(a1[8]))
+            _set_hk_card("t_bat", _fmt_hk_temp(a1[9]))
+            _set_hk_card("t_bpb", _fmt_hk_temp(a1[10]))
             _set_hk_card("i_unreg", f"{a2[0]/100.0:.2f} A")
             _set_hk_card("i_3v3", f"{a2[1]/100.0:.2f} A")
             _set_hk_card("i_5v", f"{a2[2]/100.0:.2f} A")
@@ -3553,9 +3555,9 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
                 "vbat": round(a1[0]/100.0, 2),
                 "vsol": round(a1[1]/100.0, 2),
                 "vbus": round(a1[2]/100.0, 2),
-                "t_ant": round(a1[8]/10.0, 1),
-                "t_bat": round(a1[9]/10.0, 1),
-                "t_bpb": round(a1[10]/10.0, 1),
+                "t_ant": None if a1[8] == -32768 else round(a1[8]/100.0, 2),
+                "t_bat": None if a1[9] == -32768 else round(a1[9]/100.0, 2),
+                "t_bpb": None if a1[10] == -32768 else round(a1[10]/100.0, 2),
                 "i_unreg": round(a2[0]/100.0, 2),
                 "i_3v3": round(a2[1]/100.0, 2),
                 "i_5v": round(a2[2]/100.0, 2),
