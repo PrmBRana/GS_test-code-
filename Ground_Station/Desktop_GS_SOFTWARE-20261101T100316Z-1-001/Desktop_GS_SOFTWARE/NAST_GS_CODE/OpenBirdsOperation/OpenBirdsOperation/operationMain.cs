@@ -3197,18 +3197,29 @@ namespace OpenBirdsOperation
         private void InitCameraLogDecoderButton()
         {
             if (tabPage1 == null || button_camera_parser == null || btn_camera_log_decoder != null) return;
+            int y = button_camera_parser.Top;
+            int h = button_camera_parser.Height;
+
+            button_camera_parser.Location = new Point(372, y);
+            button_camera_parser.Size     = new Size(68, h);
+
             btn_camera_log_decoder = new Button
             {
                 Name = "btn_camera_log_decoder",
-                Text = "Camera_Log_Decoder",
+                Text = "Camera Log",
                 Font = button_camera_parser.Font,
-                Size = new Size(125, button_camera_parser.Height),
-                Location = new Point(button_camera_parser.Right + 4, button_camera_parser.Top),
+                Size = new Size(86, h),
+                Location = new Point(444, y),
                 UseVisualStyleBackColor = true
             };
             btn_camera_log_decoder.Click += btn_camera_log_decoder_Click;
             tabPage1.Controls.Add(btn_camera_log_decoder);
-            btn_camera_log_decoder.BringToFront();
+
+            if (button_adcs_parser != null)    { button_adcs_parser.Location    = new Point(534, y); button_adcs_parser.Size    = new Size(58, h); }
+            if (button_epdm_parser != null)    { button_epdm_parser.Location    = new Point(596, y); button_epdm_parser.Size    = new Size(58, h); }
+            if (button_cw_decoder != null)     { button_cw_decoder.Location     = new Point(658, y); button_cw_decoder.Size     = new Size(92, h); }
+            if (btn_digipeater_parser != null) { btn_digipeater_parser.Location = new Point(754, y); btn_digipeater_parser.Size = new Size(84, h); }
+            if (btn_LOG != null)               { btn_LOG.Location               = new Point(842, y); btn_LOG.Size               = new Size(58, h); }
         }
 
         private void btn_camera_log_decoder_Click(object sender, EventArgs e)

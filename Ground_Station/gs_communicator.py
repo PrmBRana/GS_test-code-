@@ -3901,14 +3901,23 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
             append_log(raw, "ack")
             return
         if "[CW TLM-2]" in line:
-            # Format: [CW TLM-2] 3V3I=0.12A SolI=0.35A BatI=-0.05A F1=1 F2=0
+            # Format: [CW TLM-2] 3V3I=0.12A SolI=0.35A BatI=-0.05A F1=1 F2=0 WDT=0
             m_3v3i = re.search(r"3V3I=([\d\.\-]+)A", line)
             m_soli = re.search(r"SolI=([\d\.\-]+)A", line)
             m_bati = re.search(r"BatI=([\d\.\-]+)A", line)
+            m_f1 = re.search(r"F1=([\d\-]+)", line)
+            m_f2 = re.search(r"F2=([\d\-]+)", line)
+            m_wdt = re.search(r"WDT=([\d\-]+)", line)
             if m_3v3i: _set_hk_card("i_3v3", f"{m_3v3i.group(1)} A")
+            if m_soli: _set_hk_card("i_5v", f"{m_soli.group(1)} A")
             if m_bati: _set_hk_card("i_bat", f"{m_bati.group(1)} A")
             cur_time = time.strftime('%H:%M:%S')
-            hk_meta_var.set(f"Last CW Telemetry Sync: {cur_time} | CW2 Currents DECODED")
+            flags_str = (
+                f" | 24h={m_f1.group(1) if m_f1 else '-'} "
+                f"Ant={m_f2.group(1) if m_f2 else '-'} "
+                f"WDT={m_wdt.group(1) if m_wdt else '-'}"
+            )
+            hk_meta_var.set(f"Last CW Telemetry Sync: {cur_time} | CW2 Currents DECODED{flags_str}")
             append_log(raw, "ack")
             return
 

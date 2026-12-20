@@ -64,6 +64,7 @@ namespace OpenBirdsOperation
         public double? BatI { get; set; }
         public int? Flag1 { get; set; }
         public int? Flag2 { get; set; }
+        public int? WdtRst { get; set; }
         public string RawText { get; set; }
     }
 
@@ -1231,6 +1232,7 @@ namespace OpenBirdsOperation
             if ((m = Regex.Match(line, @"BatI=([\d\.\-]+)A")).Success && TryParseDoubleInv(m.Groups[1].Value, out double i3)) target.BatI = i3;
             if ((m = Regex.Match(line, @"F1=([\d\-]+)")).Success && int.TryParse(m.Groups[1].Value, out int f1)) target.Flag1 = f1;
             if ((m = Regex.Match(line, @"F2=([\d\-]+)")).Success && int.TryParse(m.Groups[1].Value, out int f2)) target.Flag2 = f2;
+            if ((m = Regex.Match(line, @"WDT=([\d\-]+)")).Success && int.TryParse(m.Groups[1].Value, out int wdt)) target.WdtRst = wdt;
         }
 
         public static CwBeaconRecord ParseCwTextToRecord(string txt, DateTime ts, DateTime sessionStart, DateTime? prevCwTs, int? rssi, int index)
@@ -1283,6 +1285,7 @@ namespace OpenBirdsOperation
             if (currents.Count >= 3) rec.BatI = currents[2];
             if (currents.Count >= 2 && numbers.Count >= 1) rec.Flag1 = numbers[0];
             if (currents.Count >= 2 && numbers.Count >= 2) rec.Flag2 = numbers[1];
+            if (currents.Count >= 2 && numbers.Count >= 3) rec.WdtRst = numbers[2];
 
             if (voltages.Count >= 1 || temps.Count >= 1) rec.CwType = "CW-1 (V/T)";
             else if (currents.Count >= 1) rec.CwType = "CW-2 (I/Flags)";
@@ -2610,8 +2613,8 @@ namespace OpenBirdsOperation
                     "Callsign OK", "Complete OK", "RSSI (dBm)",
                     "Bat Voltage (V)", "Solar Voltage (V)",
                     "Antenna Temp (C)", "Battery Temp (C)", "BPB Temp (C)",
-                    "3V3 Current (A)", "Solar Current (A)", "Battery Current (A)",
-                    "Flag1", "Flag2", "Decoded CW Beacon Text"
+                    "3V3 Current (A)", "5V Current (A)", "Battery Current (A)",
+                    "24h Reset Cnt", "Ant Deploy Flag", "WDT Reset Cnt", "Decoded CW Beacon Text"
                 };
                 for (int c = 0; c < hdrs.Length; c++) ws.Cells[1, c + 1].Value = hdrs[c];
                 StyleHeaderRow(ws, hdrs.Length, Color.FromArgb(21, 128, 61));
@@ -2638,7 +2641,8 @@ namespace OpenBirdsOperation
                     if (b.BatI.HasValue) ws.Cells[r, 16].Value = b.BatI.Value;
                     if (b.Flag1.HasValue) ws.Cells[r, 17].Value = b.Flag1.Value;
                     if (b.Flag2.HasValue) ws.Cells[r, 18].Value = b.Flag2.Value;
-                    ws.Cells[r, 19].Value = b.RawText ?? "";
+                    if (b.WdtRst.HasValue) ws.Cells[r, 19].Value = b.WdtRst.Value;
+                    ws.Cells[r, 20].Value = b.RawText ?? "";
                     r++;
                 }
                 ApplyBordersAndAutoFit(ws);

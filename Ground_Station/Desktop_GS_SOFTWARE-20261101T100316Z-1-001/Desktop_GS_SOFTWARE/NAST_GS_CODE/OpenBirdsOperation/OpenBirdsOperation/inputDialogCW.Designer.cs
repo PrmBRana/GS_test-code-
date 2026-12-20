@@ -47,6 +47,8 @@ namespace OpenBirdsOperation
             this.txtFlag1 = new System.Windows.Forms.TextBox();
             this.lblFlag2 = new System.Windows.Forms.Label();
             this.txtFlag2 = new System.Windows.Forms.TextBox();
+            this.lblWdtRst = new System.Windows.Forms.Label();
+            this.txtWdtRst = new System.Windows.Forms.TextBox();
             this.groupBoxLog = new System.Windows.Forms.GroupBox();
             this.rTBoxCwLog = new System.Windows.Forms.RichTextBox();
             this.btnDecode = new System.Windows.Forms.Button();
@@ -274,6 +276,8 @@ namespace OpenBirdsOperation
             // 
             this.groupBoxCW2.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
+            this.groupBoxCW2.Controls.Add(this.txtWdtRst);
+            this.groupBoxCW2.Controls.Add(this.lblWdtRst);
             this.groupBoxCW2.Controls.Add(this.txtFlag2);
             this.groupBoxCW2.Controls.Add(this.lblFlag2);
             this.groupBoxCW2.Controls.Add(this.txtFlag1);
@@ -290,24 +294,24 @@ namespace OpenBirdsOperation
             this.groupBoxCW2.Size = new System.Drawing.Size(860, 65);
             this.groupBoxCW2.TabIndex = 2;
             this.groupBoxCW2.TabStop = false;
-            this.groupBoxCW2.Text = "CW-2 Telemetry: Currents & Status (Format: 9NS2S2 NEPAL [3V3I] [SolI] [BatI] [Flag1] [Flag2])";
+            this.groupBoxCW2.Text = "CW-2 Telemetry: Currents & Status (Format: 9NS2S2 NEPAL [3V3I] [5VI] [BatI] [24hRst] [AntFlg] [WdtRst])";
             // 
             // lblI3v3
             // 
             this.lblI3v3.AutoSize = true;
-            this.lblI3v3.Location = new System.Drawing.Point(15, 30);
+            this.lblI3v3.Location = new System.Drawing.Point(10, 30);
             this.lblI3v3.Name = "lblI3v3";
-            this.lblI3v3.Size = new System.Drawing.Size(55, 13);
+            this.lblI3v3.Size = new System.Drawing.Size(42, 13);
             this.lblI3v3.TabIndex = 0;
             this.lblI3v3.Text = "3V3I:";
             // 
             // txtI3v3
             // 
             this.txtI3v3.Font = new System.Drawing.Font("MS Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.txtI3v3.Location = new System.Drawing.Point(75, 27);
+            this.txtI3v3.Location = new System.Drawing.Point(56, 27);
             this.txtI3v3.Name = "txtI3v3";
             this.txtI3v3.ReadOnly = true;
-            this.txtI3v3.Size = new System.Drawing.Size(85, 20);
+            this.txtI3v3.Size = new System.Drawing.Size(72, 20);
             this.txtI3v3.TabIndex = 1;
             this.txtI3v3.Text = "-- A";
             this.txtI3v3.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -315,19 +319,19 @@ namespace OpenBirdsOperation
             // lblSolI
             // 
             this.lblSolI.AutoSize = true;
-            this.lblSolI.Location = new System.Drawing.Point(180, 30);
+            this.lblSolI.Location = new System.Drawing.Point(140, 30);
             this.lblSolI.Name = "lblSolI";
-            this.lblSolI.Size = new System.Drawing.Size(55, 13);
+            this.lblSolI.Size = new System.Drawing.Size(35, 13);
             this.lblSolI.TabIndex = 2;
-            this.lblSolI.Text = "SolI:";
+            this.lblSolI.Text = "5VI:";
             // 
             // txtSolI
             // 
             this.txtSolI.Font = new System.Drawing.Font("MS Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.txtSolI.Location = new System.Drawing.Point(240, 27);
+            this.txtSolI.Location = new System.Drawing.Point(180, 27);
             this.txtSolI.Name = "txtSolI";
             this.txtSolI.ReadOnly = true;
-            this.txtSolI.Size = new System.Drawing.Size(85, 20);
+            this.txtSolI.Size = new System.Drawing.Size(72, 20);
             this.txtSolI.TabIndex = 3;
             this.txtSolI.Text = "-- A";
             this.txtSolI.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -335,19 +339,19 @@ namespace OpenBirdsOperation
             // lblBatI
             // 
             this.lblBatI.AutoSize = true;
-            this.lblBatI.Location = new System.Drawing.Point(345, 30);
+            this.lblBatI.Location = new System.Drawing.Point(264, 30);
             this.lblBatI.Name = "lblBatI";
-            this.lblBatI.Size = new System.Drawing.Size(55, 13);
+            this.lblBatI.Size = new System.Drawing.Size(42, 13);
             this.lblBatI.TabIndex = 4;
             this.lblBatI.Text = "BatI:";
             // 
             // txtBatI
             // 
             this.txtBatI.Font = new System.Drawing.Font("MS Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.txtBatI.Location = new System.Drawing.Point(405, 27);
+            this.txtBatI.Location = new System.Drawing.Point(310, 27);
             this.txtBatI.Name = "txtBatI";
             this.txtBatI.ReadOnly = true;
-            this.txtBatI.Size = new System.Drawing.Size(85, 20);
+            this.txtBatI.Size = new System.Drawing.Size(72, 20);
             this.txtBatI.TabIndex = 5;
             this.txtBatI.Text = "-- A";
             this.txtBatI.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -355,19 +359,19 @@ namespace OpenBirdsOperation
             // lblFlag1
             // 
             this.lblFlag1.AutoSize = true;
-            this.lblFlag1.Location = new System.Drawing.Point(510, 30);
+            this.lblFlag1.Location = new System.Drawing.Point(394, 30);
             this.lblFlag1.Name = "lblFlag1";
-            this.lblFlag1.Size = new System.Drawing.Size(55, 13);
+            this.lblFlag1.Size = new System.Drawing.Size(56, 13);
             this.lblFlag1.TabIndex = 6;
-            this.lblFlag1.Text = "Flag1:";
+            this.lblFlag1.Text = "24hRst:";
             // 
             // txtFlag1
             // 
             this.txtFlag1.Font = new System.Drawing.Font("MS Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.txtFlag1.Location = new System.Drawing.Point(570, 27);
+            this.txtFlag1.Location = new System.Drawing.Point(454, 27);
             this.txtFlag1.Name = "txtFlag1";
             this.txtFlag1.ReadOnly = true;
-            this.txtFlag1.Size = new System.Drawing.Size(85, 20);
+            this.txtFlag1.Size = new System.Drawing.Size(65, 20);
             this.txtFlag1.TabIndex = 7;
             this.txtFlag1.Text = "--";
             this.txtFlag1.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
@@ -375,22 +379,42 @@ namespace OpenBirdsOperation
             // lblFlag2
             // 
             this.lblFlag2.AutoSize = true;
-            this.lblFlag2.Location = new System.Drawing.Point(675, 30);
+            this.lblFlag2.Location = new System.Drawing.Point(532, 30);
             this.lblFlag2.Name = "lblFlag2";
-            this.lblFlag2.Size = new System.Drawing.Size(55, 13);
+            this.lblFlag2.Size = new System.Drawing.Size(56, 13);
             this.lblFlag2.TabIndex = 8;
-            this.lblFlag2.Text = "Flag2:";
+            this.lblFlag2.Text = "AntFlg:";
             // 
             // txtFlag2
             // 
             this.txtFlag2.Font = new System.Drawing.Font("MS Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.txtFlag2.Location = new System.Drawing.Point(735, 27);
+            this.txtFlag2.Location = new System.Drawing.Point(592, 27);
             this.txtFlag2.Name = "txtFlag2";
             this.txtFlag2.ReadOnly = true;
-            this.txtFlag2.Size = new System.Drawing.Size(85, 20);
+            this.txtFlag2.Size = new System.Drawing.Size(65, 20);
             this.txtFlag2.TabIndex = 9;
             this.txtFlag2.Text = "--";
             this.txtFlag2.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            // 
+            // lblWdtRst
+            // 
+            this.lblWdtRst.AutoSize = true;
+            this.lblWdtRst.Location = new System.Drawing.Point(670, 30);
+            this.lblWdtRst.Name = "lblWdtRst";
+            this.lblWdtRst.Size = new System.Drawing.Size(56, 13);
+            this.lblWdtRst.TabIndex = 10;
+            this.lblWdtRst.Text = "WdtRst:";
+            // 
+            // txtWdtRst
+            // 
+            this.txtWdtRst.Font = new System.Drawing.Font("MS Gothic", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.txtWdtRst.Location = new System.Drawing.Point(730, 27);
+            this.txtWdtRst.Name = "txtWdtRst";
+            this.txtWdtRst.ReadOnly = true;
+            this.txtWdtRst.Size = new System.Drawing.Size(75, 20);
+            this.txtWdtRst.TabIndex = 11;
+            this.txtWdtRst.Text = "--";
+            this.txtWdtRst.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // groupBoxLog
             // 
@@ -523,6 +547,8 @@ namespace OpenBirdsOperation
         private System.Windows.Forms.TextBox txtFlag1;
         private System.Windows.Forms.Label lblFlag2;
         private System.Windows.Forms.TextBox txtFlag2;
+        private System.Windows.Forms.Label lblWdtRst;
+        private System.Windows.Forms.TextBox txtWdtRst;
         private System.Windows.Forms.GroupBox groupBoxLog;
         private System.Windows.Forms.RichTextBox rTBoxCwLog;
         private System.Windows.Forms.Button btnDecode;

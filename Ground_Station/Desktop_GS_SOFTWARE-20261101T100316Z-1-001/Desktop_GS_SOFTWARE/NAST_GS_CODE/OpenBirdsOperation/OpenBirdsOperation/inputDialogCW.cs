@@ -112,6 +112,7 @@ namespace OpenBirdsOperation
             txtBatI.Text = "-- A";
             txtFlag1.Text = "--";
             txtFlag2.Text = "--";
+            txtWdtRst.Text = "--";
         }
 
         public void FeedLine(string line)
@@ -297,12 +298,14 @@ namespace OpenBirdsOperation
                 Match mBati = Regex.Match(line, @"BatI=([\d\.\-]+)A");
                 Match mF1 = Regex.Match(line, @"F1=([\d\-]+)");
                 Match mF2 = Regex.Match(line, @"F2=([\d\-]+)");
+                Match mWdt = Regex.Match(line, @"WDT=([\d\-]+)");
 
                 if (m3v3.Success) txtI3v3.Text = m3v3.Groups[1].Value + " A";
                 if (mSoli.Success) txtSolI.Text = mSoli.Groups[1].Value + " A";
                 if (mBati.Success) txtBatI.Text = mBati.Groups[1].Value + " A";
                 if (mF1.Success) txtFlag1.Text = mF1.Groups[1].Value;
                 if (mF2.Success) txtFlag2.Text = mF2.Groups[1].Value;
+                if (mWdt.Success) txtWdtRst.Text = mWdt.Groups[1].Value;
 
                 SetState("DECODED", Color.FromArgb(21, 128, 61));
                 return;
@@ -390,9 +393,10 @@ namespace OpenBirdsOperation
             if (currents.Count >= 2) txtSolI.Text = currents[1] + " A";
             if (currents.Count >= 3) txtBatI.Text = currents[2] + " A";
 
-            // Status numbers (flags)
+            // Status numbers (flags + WDT reset counter)
             if (numbers.Count >= 1 && currents.Count >= 2) txtFlag1.Text = numbers[0];
             if (numbers.Count >= 2 && currents.Count >= 2) txtFlag2.Text = numbers[1];
+            if (numbers.Count >= 3 && currents.Count >= 2) txtWdtRst.Text = numbers[2];
 
             if (updateBannerState && (voltages.Count > 0 || temps.Count > 0 || currents.Count > 0))
             {

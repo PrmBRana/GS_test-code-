@@ -342,14 +342,15 @@ static void GS_CW_Event(CwEvt_t evt, char ch, const char *text,
                     "  [CW TLM-1] BatV=%.2fV SolV=%.2fV AntT=%.1fC BatT=%.1fC BPBT=%.1fC\r\n",
                     (double)v1, (double)v2, (double)t1, (double)t2, (double)t3);
             } else {
+                float wdt_f = 0;
                 tokens = sscanf(p,
-                    "%fA %fA %fA %f %f",
-                    &a1, &a2, &a3, &v1, &v2);
+                    "%fA %fA %fA %f %f %f",
+                    &a1, &a2, &a3, &v1, &v2, &wdt_f);
                 if (tokens >= 3) {
                     uart2_printf(
-                        "  [CW TLM-2] 3V3I=%.2fA SolI=%.2fA BatI=%.2fA F1=%d F2=%d\r\n",
+                        "  [CW TLM-2] 3V3I=%.2fA SolI=%.2fA BatI=%.2fA F1=%d F2=%d WDT=%d\r\n",
                         (double)a1, (double)a2, (double)a3,
-                        (int)v1, (int)v2);
+                        (int)v1, (int)v2, (tokens >= 6) ? (int)wdt_f : 0);
                 }
             }
         }
