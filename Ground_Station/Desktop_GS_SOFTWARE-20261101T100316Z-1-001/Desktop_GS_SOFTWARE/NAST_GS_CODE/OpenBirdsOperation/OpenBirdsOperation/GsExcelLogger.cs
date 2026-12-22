@@ -287,6 +287,7 @@ namespace OpenBirdsOperation
 
         // Active flash partition & source ("FM-1" vs "FM-2")
         private ulong _activeCameraPartitionBase = 0x04800000UL;
+        private uint _activeCameraSkipBytes = 0U;
         private string _activeFlashSource = "FM-1";
         private string _activeDownloadMission = "";
 
@@ -307,10 +308,16 @@ namespace OpenBirdsOperation
                 if (startAddr >= 0x04800000u && startAddr < 0x05600000u)
                 {
                     _activeCameraPartitionBase = 0x04800000UL;
+                    _activeCameraSkipBytes = startAddr - 0x04800000u;
                 }
                 else if (startAddr >= 0x05600000u && startAddr < 0x06400000u)
                 {
                     _activeCameraPartitionBase = 0x05600000UL;
+                    _activeCameraSkipBytes = startAddr - 0x05600000u;
+                }
+                else
+                {
+                    _activeCameraSkipBytes = 0U;
                 }
             }
         }
@@ -577,11 +584,13 @@ namespace OpenBirdsOperation
                 {
                     rec.Category = "CAMERA";
                     rec.StreamName = "CAMERA";
-                    ulong camFlashAddr = ResolveCameraFlashAddress(offset, _activeCameraPartitionBase);
+                    uint absOffset = offset + _activeCameraSkipBytes;
+                    ulong camFlashAddr = ResolveCameraFlashAddress(absOffset, _activeCameraPartitionBase);
                     rec.FlashAddr = camFlashAddr;
-                    int lost = RecordCameraChunkLocked(pktNum1, total, offset, camFlashAddr, dataLen, status, chunkData, rec.TimestampUtc, rec.RssiDbm, flashSrc, callSign, rec.FullAx25Hex);
+                    int absPktNum = (int)(absOffset / 128U) + 1;
+                    int lost = RecordCameraChunkLocked(absPktNum, total, absOffset, camFlashAddr, dataLen, status, chunkData, rec.TimestampUtc, rec.RssiDbm, flashSrc, callSign, rec.FullAx25Hex);
                     rec.SeqGapLost = lost;
-                    rec.PayloadText = $"[{flashSrc}] CAMERA Pkt {pktNum1}/{total} off=0x{offset:X4} addr=0x{camFlashAddr:X8} len={dataLen} status={status}";
+                    rec.PayloadText = $"[{flashSrc}] CAMERA Pkt {pktNum1}/{total} (abs #{absPktNum}) off=0x{absOffset:X4} addr=0x{camFlashAddr:X8} len={dataLen} status={status}";
                 }
                 else
                 {
