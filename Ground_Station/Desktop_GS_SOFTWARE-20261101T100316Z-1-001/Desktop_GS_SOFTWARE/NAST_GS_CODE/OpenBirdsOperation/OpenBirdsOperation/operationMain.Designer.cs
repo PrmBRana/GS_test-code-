@@ -546,6 +546,8 @@ namespace OpenBirdsOperation
             this.TncBaudComboBox.BackColor = System.Drawing.SystemColors.Window;
             this.TncBaudComboBox.FormattingEnabled = true;
             this.TncBaudComboBox.Items.AddRange(new object[] {
+            "1200",
+            "4800",
             "9600",
             "19200",
             "115200"});

@@ -172,7 +172,7 @@ def render_devanagari(text, size, color, bg="#FFFFFF"):
         return None
 APP_TITLE = "S2S-2 / NEPSAT Ground Station Console"
 
-SAT_CALLSIGN = "9NS2S2"
+SAT_CALLSIGN = "9N2SJ"
 GS_CALLSIGN = "GROUND"
 
 RX_FREQ_STR = "437.375 MHz (Downlink)"

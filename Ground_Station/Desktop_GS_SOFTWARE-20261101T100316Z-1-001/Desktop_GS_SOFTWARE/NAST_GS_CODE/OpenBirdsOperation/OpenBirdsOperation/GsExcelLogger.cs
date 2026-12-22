@@ -8,6 +8,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using Word = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OpenBirdsOperation
 {
@@ -266,8 +269,8 @@ namespace OpenBirdsOperation
         // STM32WL55 UART parser context
         private int? _uartLastRssi = null;
         private int? _uartLastSnr = null;
-        private string _uartLastSrc = "9NS2S2";
-        private string _uartLastDest = "GROUND";
+        private string _uartLastSrc = "9N2SJ";
+        private string _uartLastDest = "CQ";
         private string _uartLastRawHex = "";
         private DateTime _uartLastAx25Utc = DateTime.MinValue;
         private bool _inRaw7eBlock = false;
@@ -276,6 +279,8 @@ namespace OpenBirdsOperation
         private int? _lastCwRssi = null;
         private string _lastCwText = "";
         private DateTime _lastCwTextUtc = DateTime.MinValue;
+        private readonly StringBuilder _cwPostCwrxBuf = new StringBuilder();
+        private bool _cwCollectTrailing = false;
 
         // Dedup window when PlutoSdrLink fires both structured OnAx25FrameDecoded and text log
         private bool _plutoDirectMode = false;
@@ -660,7 +665,29 @@ namespace OpenBirdsOperation
                     }
                     if (line.Contains("\"CWCAR\"") || line.Contains("[CW] Tuning carrier"))
                     {
+                        _cwCollectTrailing = false;
+                        _cwPostCwrxBuf.Clear();
                         _cwRawLog.Add($"[{now:yyyy-MM-dd HH:mm:ss}] {line}");
+                    }
+                    else if (line.Contains("\"CWSIG\"") && line.Contains("\"on\":0"))
+                    {
+                        _cwCollectTrailing = false;
+                        _cwPostCwrxBuf.Clear();
+                    }
+                    else if (line.Contains("\"CWCHAR\"") && _cwCollectTrailing && _cwBeacons.Count > 0 &&
+                             (now - _lastCwTextUtc).TotalSeconds <= 6.0)
+                    {
+                        Match mCh = Regex.Match(line, "\"ch\"\\s*:\\s*\"([^\"]*)\"");
+                        if (mCh.Success && !string.IsNullOrEmpty(mCh.Groups[1].Value))
+                        {
+                            _cwPostCwrxBuf.Append(mCh.Groups[1].Value);
+                            string merged = (_lastCwText + " " + _cwPostCwrxBuf.ToString().Trim()).Trim();
+                            var lastRec = _cwBeacons[_cwBeacons.Count - 1];
+                            var updated = ParseCwTextToRecord(merged, lastRec.TimestampUtc, SessionStartUtc, null, lastRec.RssiDbm, lastRec.Index);
+                            updated.IntervalSec = lastRec.IntervalSec;
+                            _cwBeacons[_cwBeacons.Count - 1] = updated;
+                            return true;
+                        }
                     }
                     return false;
                 }
@@ -1169,6 +1196,8 @@ namespace OpenBirdsOperation
             if (!string.IsNullOrEmpty(forcedType)) rec.CwType = forcedType;
             _lastCwUtc = now;
             _cwBeacons.Add(rec);
+            _cwPostCwrxBuf.Clear();
+            _cwCollectTrailing = (rec.CwType == "CW-2 (I/Flags)" && !rec.WdtRst.HasValue);
         }
 
         private void RecordCwTlm1LineLocked(string line, DateTime now)
@@ -1244,7 +1273,8 @@ namespace OpenBirdsOperation
                 ElapsedSec = Math.Round((ts - sessionStart).TotalSeconds, 3),
                 IntervalSec = prevCwTs.HasValue ? (double?)Math.Round((ts - prevCwTs.Value).TotalSeconds, 2) : null,
                 RssiDbm = rssi,
-                CallsignOk = txt.IndexOf("9NS2S2", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                CallsignOk = txt.IndexOf("9N2SJ", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                             txt.IndexOf("9NS2S2", StringComparison.OrdinalIgnoreCase) >= 0 ||
                              txt.IndexOf("NEPAL", StringComparison.OrdinalIgnoreCase) >= 0,
                 CompleteOk = inputDialogCW.IsCwBeaconComplete(txt),
                 RawText = txt,
@@ -1284,8 +1314,27 @@ namespace OpenBirdsOperation
             if (currents.Count >= 2) rec.SolI = currents[1];
             if (currents.Count >= 3) rec.BatI = currents[2];
             if (currents.Count >= 2 && numbers.Count >= 1) rec.Flag1 = numbers[0];
-            if (currents.Count >= 2 && numbers.Count >= 2) rec.Flag2 = numbers[1];
-            if (currents.Count >= 2 && numbers.Count >= 3) rec.WdtRst = numbers[2];
+            if (currents.Count >= 2 && numbers.Count >= 3)
+            {
+                rec.Flag2 = numbers[1];
+                rec.WdtRst = numbers[2];
+            }
+            else if (currents.Count >= 2 && numbers.Count == 2)
+            {
+                string n1 = numbers[1].ToString(CultureInfo.InvariantCulture);
+                if (n1.Length >= 2 && (n1[0] == '0' || n1[0] == '1') &&
+                    int.TryParse(n1.Substring(0, 1), out int f2) &&
+                    int.TryParse(n1.Substring(1), out int wdt))
+                {
+                    rec.Flag2 = f2;
+                    rec.WdtRst = wdt;
+                    rec.CompleteOk = true;
+                }
+                else
+                {
+                    rec.Flag2 = numbers[1];
+                }
+            }
 
             if (voltages.Count >= 1 || temps.Count >= 1) rec.CwType = "CW-1 (V/T)";
             else if (currents.Count >= 1) rec.CwType = "CW-2 (I/Flags)";
@@ -2068,15 +2117,23 @@ namespace OpenBirdsOperation
                 otherFlashSnap.Where(r => string.Equals(r.FlashSource, "FM-2", StringComparison.OrdinalIgnoreCase)).ToList(),
                 result.CreatedFiles);
 
-            if (!string.IsNullOrWhiteSpace(rawConsoleText))
+            if (!string.IsNullOrWhiteSpace(rawConsoleText) || rawAx25Snap.Count > 0)
             {
-                string pLog = Path.Combine(targetFolder, "09_Raw_Terminal_Log.txt");
-                File.WriteAllText(pLog, rawConsoleText, Encoding.UTF8);
-                result.CreatedFiles.Add(pLog);
+                if (!string.IsNullOrWhiteSpace(rawConsoleText))
+                {
+                    string pLog = Path.Combine(targetFolder, "09_Raw_Terminal_Log.txt");
+                    File.WriteAllText(pLog, rawConsoleText, Encoding.UTF8);
+                    result.CreatedFiles.Add(pLog);
+                }
+                string pDocx = Path.Combine(targetFolder, "09_Raw_Data_Log.docx");
+                WriteRawDataDocx(pDocx, rawConsoleText, rawAx25Snap);
+                result.CreatedFiles.Add(pDocx);
             }
 
             // Also auto-save/sync in the reference Storage/ folder structure:
-            // LOG_DETAILS/<yyyyMMdd>/<ts>_LOG_raw.txt, CAM_DETAILS/<ts>_CAM_Data_Verification.xlsx + _cam_image.png,
+            // LOG_DETAILS/<yyyyMMdd>/<ts>_LOG_raw.txt + _RAW_Data.docx,
+            // HK_DETAILS/HK1/<ts>_HK1_Telemetry.xlsx, HK_DETAILS/HK2/<ts>_HK2_IMU_Telemetry.xlsx,
+            // CAM_DETAILS/CAM_RGB/..., CAM_DETAILS/CAM_NIR/...,
             // MSN_LOG/<ts>_MSN_LOG_Data_Verification.xlsx, CW_DETAILS/<ts>_CW_Beacon_Data.xlsx
             try
             {
@@ -2085,28 +2142,67 @@ namespace OpenBirdsOperation
                 string ts = localStart.ToString("yyyyMMdd_HHmmss");
                 string dateDir = localStart.ToString("yyyyMMdd");
 
-                if (!string.IsNullOrWhiteSpace(rawConsoleText))
+                if (!string.IsNullOrWhiteSpace(rawConsoleText) || rawAx25Snap.Count > 0)
                 {
                     string logDir = Path.Combine(storageRoot, "LOG_DETAILS", dateDir);
                     if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
-                    string logFile = Path.Combine(logDir, ts + "_LOG_raw.txt");
-                    string tmpLog = logFile + ".tmp";
-                    File.WriteAllText(tmpLog, rawConsoleText, Encoding.UTF8);
-                    if (File.Exists(logFile)) File.Delete(logFile);
-                    File.Move(tmpLog, logFile);
+                    if (!string.IsNullOrWhiteSpace(rawConsoleText))
+                    {
+                        string logFile = Path.Combine(logDir, ts + "_LOG_raw.txt");
+                        string tmpLog = logFile + ".tmp";
+                        File.WriteAllText(tmpLog, rawConsoleText, Encoding.UTF8);
+                        if (File.Exists(logFile)) File.Delete(logFile);
+                        File.Move(tmpLog, logFile);
+                    }
+                    string docxFile = Path.Combine(logDir, ts + "_RAW_Data.docx");
+                    WriteRawDataDocx(docxFile, rawConsoleText, rawAx25Snap);
                 }
 
-                if (camSnap.Count > 0)
+                // Separate HK1 and HK2 folders with Excel workbooks in Storage/HK_DETAILS
+                var hk1All = hkSnap.Where(r => r.Packet != null && !r.Packet.IsHk2ImuOnly).ToList();
+                var hk2All = hkSnap.Where(r => r.Packet != null && r.Packet.IsHk2ImuOnly).ToList();
+                if (hk1All.Count > 0)
                 {
-                    string camDir = Path.Combine(storageRoot, "CAM_DETAILS");
-                    if (!Directory.Exists(camDir)) Directory.CreateDirectory(camDir);
-                    string camXlsx = Path.Combine(camDir, ts + "_CAM_Data_Verification.xlsx");
-                    byte[] camImg = ReassembleCameraBytes(camSnap);
-                    WriteCameraExcel(camXlsx, camSnap, camLoss, camImg);
-                    if (camImg != null && camImg.Length >= 4)
+                    string hk1Dir = Path.Combine(storageRoot, "HK_DETAILS", "HK1");
+                    if (!Directory.Exists(hk1Dir)) Directory.CreateDirectory(hk1Dir);
+                    string hk1Xlsx = Path.Combine(hk1Dir, ts + "_HK1_Telemetry.xlsx");
+                    WriteHk1Excel(hk1Xlsx, hk1All, ComputeHkLossStats(hk1All));
+                }
+                if (hk2All.Count > 0)
+                {
+                    string hk2Dir = Path.Combine(storageRoot, "HK_DETAILS", "HK2");
+                    if (!Directory.Exists(hk2Dir)) Directory.CreateDirectory(hk2Dir);
+                    string hk2Xlsx = Path.Combine(hk2Dir, ts + "_HK2_IMU_Telemetry.xlsx");
+                    WriteHk2Excel(hk2Xlsx, hk2All, ComputeHkLossStats(hk2All));
+                }
+
+                // Separate CAM_RGB and CAM_NIR folders with FF D8..FF D9 Excel + Image
+                var camRgbAll = camSnap.Where(c => !(c.FlashAddr >= 0x05600000UL && c.FlashAddr < 0x06400000UL)).ToList();
+                var camNirAll = camSnap.Where(c => c.FlashAddr >= 0x05600000UL && c.FlashAddr < 0x06400000UL).ToList();
+                if (camRgbAll.Count > 0)
+                {
+                    string rgbDir = Path.Combine(storageRoot, "CAM_DETAILS", "CAM_RGB");
+                    if (!Directory.Exists(rgbDir)) Directory.CreateDirectory(rgbDir);
+                    string rgbXlsx = Path.Combine(rgbDir, ts + "_CAM_RGB_Data_Verification.xlsx");
+                    byte[] rgbImg = ReassembleCameraBytes(camRgbAll);
+                    var rgbLoss = ComputeIndexedLossWithAddresses("CAM_RGB", camRgbAll.Select(c => Tuple.Create(c.PktNum, c.TotalPkts, c.FlashAddr)));
+                    WriteCameraExcel(rgbXlsx, camRgbAll, rgbLoss, rgbImg, "CAM_RGB", 0x04800000UL);
+                    if (rgbImg != null && rgbImg.Length >= 4)
                     {
-                        string camPng = Path.Combine(camDir, ts + "_cam_image.png");
-                        SaveCameraImagePng(camPng, camImg);
+                        SaveCameraImagePng(Path.Combine(rgbDir, ts + "_cam_rgb_image.png"), rgbImg);
+                    }
+                }
+                if (camNirAll.Count > 0)
+                {
+                    string nirDir = Path.Combine(storageRoot, "CAM_DETAILS", "CAM_NIR");
+                    if (!Directory.Exists(nirDir)) Directory.CreateDirectory(nirDir);
+                    string nirXlsx = Path.Combine(nirDir, ts + "_CAM_NIR_Data_Verification.xlsx");
+                    byte[] nirImg = ReassembleCameraBytes(camNirAll);
+                    var nirLoss = ComputeIndexedLossWithAddresses("CAM_NIR", camNirAll.Select(c => Tuple.Create(c.PktNum, c.TotalPkts, c.FlashAddr)));
+                    WriteCameraExcel(nirXlsx, camNirAll, nirLoss, nirImg, "CAM_NIR", 0x05600000UL);
+                    if (nirImg != null && nirImg.Length >= 4)
+                    {
+                        SaveCameraImagePng(Path.Combine(nirDir, ts + "_cam_nir_image.png"), nirImg);
                     }
                 }
 
@@ -2196,20 +2292,53 @@ namespace OpenBirdsOperation
             WriteRawAx25Excel(pAx, ax25, hkLoss, camLoss, adcsLoss, epdmLoss);
             createdFiles.Add(pAx);
 
-            string pHk = Path.Combine(subFolder, $"{prefix}_HK1_HK2_Telemetry.xlsx");
-            WriteHkExcel(pHk, hk, hkLoss);
-            createdFiles.Add(pHk);
+            // Separate HK1 and HK2 folders with dedicated Excel workbooks
+            var hk1List = hk.Where(r => r.Packet != null && !r.Packet.IsHk2ImuOnly).ToList();
+            var hk2List = hk.Where(r => r.Packet != null && r.Packet.IsHk2ImuOnly).ToList();
 
-            string pCam = Path.Combine(subFolder, $"{prefix}_Camera_Data.xlsx");
-            byte[] camImg = ReassembleCameraBytes(cam);
-            WriteCameraExcel(pCam, cam, camLoss, camImg);
-            createdFiles.Add(pCam);
+            string hk1Folder = Path.Combine(subFolder, "HK1");
+            if (!Directory.Exists(hk1Folder)) Directory.CreateDirectory(hk1Folder);
+            string pHk1 = Path.Combine(hk1Folder, $"{prefix}_HK1_Telemetry.xlsx");
+            WriteHk1Excel(pHk1, hk1List, ComputeHkLossStats(hk1List));
+            createdFiles.Add(pHk1);
 
-            if (camImg != null && camImg.Length >= 4)
+            string hk2Folder = Path.Combine(subFolder, "HK2");
+            if (!Directory.Exists(hk2Folder)) Directory.CreateDirectory(hk2Folder);
+            string pHk2 = Path.Combine(hk2Folder, $"{prefix}_HK2_IMU_Telemetry.xlsx");
+            WriteHk2Excel(pHk2, hk2List, ComputeHkLossStats(hk2List));
+            createdFiles.Add(pHk2);
+
+            // Separate CAM_RGB and CAM_NIR folders with FF D8..FF D9 Excel + Image
+            var camRgb = cam.Where(c => !(c.FlashAddr >= 0x05600000UL && c.FlashAddr < 0x06400000UL)).ToList();
+            var camNir = cam.Where(c => c.FlashAddr >= 0x05600000UL && c.FlashAddr < 0x06400000UL).ToList();
+
+            string rgbFolder = Path.Combine(subFolder, "CAM_RGB");
+            if (!Directory.Exists(rgbFolder)) Directory.CreateDirectory(rgbFolder);
+            string pCamRgb = Path.Combine(rgbFolder, $"{prefix}_CAM_RGB_Data.xlsx");
+            byte[] rgbImg = ReassembleCameraBytes(camRgb);
+            var rgbLoss = ComputeIndexedLossWithAddresses("CAM_RGB_" + prefix, camRgb.Select(c => Tuple.Create(c.PktNum, c.TotalPkts, c.FlashAddr)));
+            WriteCameraExcel(pCamRgb, camRgb, rgbLoss, rgbImg, "CAM_RGB", 0x04800000UL);
+            createdFiles.Add(pCamRgb);
+            if (rgbImg != null && rgbImg.Length >= 4)
             {
-                string ext = (camImg[0] == 0xFF && camImg[1] == 0xD8) ? ".jpg" : ".bin";
-                string pImg = Path.Combine(subFolder, $"{prefix}_Camera_Image" + ext);
-                File.WriteAllBytes(pImg, camImg);
+                string ext = (rgbImg[0] == 0xFF && rgbImg[1] == 0xD8) ? ".jpg" : ".bin";
+                string pImg = Path.Combine(rgbFolder, $"{prefix}_CAM_RGB_Image" + ext);
+                File.WriteAllBytes(pImg, rgbImg);
+                createdFiles.Add(pImg);
+            }
+
+            string nirFolder = Path.Combine(subFolder, "CAM_NIR");
+            if (!Directory.Exists(nirFolder)) Directory.CreateDirectory(nirFolder);
+            string pCamNir = Path.Combine(nirFolder, $"{prefix}_CAM_NIR_Data.xlsx");
+            byte[] nirImg = ReassembleCameraBytes(camNir);
+            var nirLoss = ComputeIndexedLossWithAddresses("CAM_NIR_" + prefix, camNir.Select(c => Tuple.Create(c.PktNum, c.TotalPkts, c.FlashAddr)));
+            WriteCameraExcel(pCamNir, camNir, nirLoss, nirImg, "CAM_NIR", 0x05600000UL);
+            createdFiles.Add(pCamNir);
+            if (nirImg != null && nirImg.Length >= 4)
+            {
+                string ext = (nirImg[0] == 0xFF && nirImg[1] == 0xD8) ? ".jpg" : ".bin";
+                string pImg = Path.Combine(nirFolder, $"{prefix}_CAM_NIR_Image" + ext);
+                File.WriteAllBytes(pImg, nirImg);
                 createdFiles.Add(pImg);
             }
 
@@ -2845,25 +2974,166 @@ namespace OpenBirdsOperation
             }
         }
 
-        public static void WriteCameraExcel(string path, List<CameraChunkRecord> chunks, PacketLossStats loss, byte[] reassembledImage = null)
+        public static void WriteHk1Excel(string path, List<HkTelemetryRecord> records, PacketLossStats loss)
+        {
+            var hk1Only = (records ?? new List<HkTelemetryRecord>())
+                .Where(r => r.Packet != null && !r.Packet.IsHk2ImuOnly).ToList();
+            WriteHkExcel(path, hk1Only, loss);
+        }
+
+        public static void WriteHk2Excel(string path, List<HkTelemetryRecord> records, PacketLossStats loss)
+        {
+            var hk2Only = (records ?? new List<HkTelemetryRecord>())
+                .Where(r => r.Packet != null && r.Packet.IsHk2ImuOnly).ToList();
+            WriteHkExcel(path, hk2Only, loss);
+        }
+
+        public static void WriteRawDataDocx(string path, string rawConsoleText, List<RawAx25FrameRecord> ax25)
+        {
+            try
+            {
+                string tmp = path + ".tmp";
+                if (File.Exists(tmp)) File.Delete(tmp);
+
+                using (WordprocessingDocument doc = WordprocessingDocument.Create(tmp, WordprocessingDocumentType.Document))
+                {
+                    MainDocumentPart mainPart = doc.AddMainDocumentPart();
+                    mainPart.Document = new Word.Document();
+                    Word.Body body = mainPart.Document.AppendChild(new Word.Body());
+
+                    Action<string, bool> addLine = (text, bold) =>
+                    {
+                        var p = new Word.Paragraph();
+                        var r = new Word.Run();
+                        var rp = new Word.RunProperties();
+                        rp.Append(new Word.RunFonts { Ascii = "Consolas", HighAnsi = "Consolas" });
+                        rp.Append(new Word.FontSize { Val = bold ? "22" : "18" });
+                        if (bold) rp.Append(new Word.Bold());
+                        r.Append(rp);
+                        string safe = SanitizeXmlText(text ?? "");
+                        r.Append(new Word.Text(safe) { Space = SpaceProcessingModeValues.Preserve });
+                        p.Append(r);
+                        body.Append(p);
+                    };
+
+                    addLine($"Ground Station Raw Data Log — Generated UTC: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}", true);
+                    addLine($"Total AX.25 Frames: {(ax25 != null ? ax25.Count : 0)}", false);
+                    addLine("========================================================================", false);
+
+                    if (ax25 != null && ax25.Count > 0)
+                    {
+                        addLine("RAW AX.25 HEX PACKETS (7E .. 7E)", true);
+                        foreach (var f in ax25)
+                        {
+                            addLine($"[#{f.FrameIndex} {f.TimestampUtc:HH:mm:ss.fff} {f.Category} CRC={(f.CrcOk ? "OK" : "FAIL")}] {f.FullAx25Hex}", false);
+                        }
+                        addLine("========================================================================", false);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(rawConsoleText))
+                    {
+                        addLine("RAW SERIAL / TERMINAL LOG", true);
+                        string[] lines = rawConsoleText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                        foreach (var ln in lines)
+                        {
+                            addLine(ln, false);
+                        }
+                    }
+
+                    mainPart.Document.Save();
+                }
+
+                if (File.Exists(path)) File.Delete(path);
+                File.Move(tmp, path);
+            }
+            catch { }
+        }
+
+        private static string SanitizeXmlText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (c == '\t' || c == '\n' || c == '\r' || (c >= 0x20 && c <= 0xD7FF) || (c >= 0xE000 && c <= 0xFFFD))
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        public static void WriteCameraExcel(string path, List<CameraChunkRecord> chunks, PacketLossStats loss, byte[] reassembledImage = null, string camLabel = "CAMERA", ulong defaultBaseAddr = 0x04800000UL)
         {
             using (var pkg = new ExcelPackage())
             {
-                // Sheet 1: Data (matches reference CAM_Data_Verification.xlsx order & columns)
+                // Sheet 1: Data (with explicit JPEG Header FF D8 and Footer FF D9 columns)
                 var wsData = pkg.Workbook.Worksheets.Add("Data");
-                string[] dataHdrs = { "Packet Type", "Packet Number", "Count Packet", "Raw Data" };
+                string[] dataHdrs = { "Camera Type", "Packet Type", "Packet Number", "Count Packet", "Header (FF D8)", "Footer (FF D9)", "Raw Data" };
                 for (int c = 0; c < dataHdrs.Length; c++) wsData.Cells[1, c + 1].Value = dataHdrs[c];
                 StyleHeaderRow(wsData, dataHdrs.Length, Color.FromArgb(13, 148, 136));
                 int dr = 2;
                 foreach (var ch in chunks)
                 {
-                    wsData.Cells[dr, 1].Value = "0C";
-                    wsData.Cells[dr, 2].Value = (ch.PktNum & 0xFF).ToString("X2");
-                    wsData.Cells[dr, 3].Value = dr - 1;
-                    wsData.Cells[dr, 4].Value = ch.RawHex ?? "";
+                    wsData.Cells[dr, 1].Value = camLabel ?? "CAMERA";
+                    wsData.Cells[dr, 2].Value = "0C";
+                    wsData.Cells[dr, 3].Value = (ch.PktNum & 0xFF).ToString("X2");
+                    wsData.Cells[dr, 4].Value = dr - 1;
+                    wsData.Cells[dr, 5].Value = ch.HasSoi ? "FF D8" : "";
+                    wsData.Cells[dr, 6].Value = ch.HasEoi ? "FF D9" : "";
+                    wsData.Cells[dr, 7].Value = ch.RawHex ?? "";
                     dr++;
                 }
                 ApplyBordersAndAutoFit(wsData, 100);
+
+                // Sheet 2: JPEG_FFD8_to_FFD9 (complete header-to-footer FF D8 .. FF D9 hex stream)
+                var wsJpeg = pkg.Workbook.Worksheets.Add("JPEG_FFD8_to_FFD9");
+                byte[] jpegBytes = reassembledImage ?? ReassembleCameraBytes(chunks);
+                bool hasHeader = jpegBytes != null && jpegBytes.Length >= 2 && jpegBytes[0] == 0xFF && jpegBytes[1] == 0xD8;
+                bool hasFooter = jpegBytes != null && jpegBytes.Length >= 2 && jpegBytes[jpegBytes.Length - 2] == 0xFF && jpegBytes[jpegBytes.Length - 1] == 0xD9;
+
+                wsJpeg.Cells[1, 1].Value = "Camera Type";
+                wsJpeg.Cells[1, 2].Value = camLabel ?? "CAMERA";
+                wsJpeg.Cells[2, 1].Value = "JPEG Header (SOI)";
+                wsJpeg.Cells[2, 2].Value = hasHeader ? "FF D8 (FOUND)" : (chunks.Any(c => c.HasSoi) ? "FF D8 (IN CHUNKS)" : "NOT FOUND");
+                wsJpeg.Cells[3, 1].Value = "JPEG Footer (EOI)";
+                wsJpeg.Cells[3, 2].Value = hasFooter ? "FF D9 (FOUND)" : (chunks.Any(c => c.HasEoi) ? "FF D9 (IN CHUNKS)" : "NOT FOUND");
+                wsJpeg.Cells[4, 1].Value = "Total JPEG Bytes (FF D8 -> FF D9)";
+                wsJpeg.Cells[4, 2].Value = jpegBytes != null ? jpegBytes.Length : 0;
+                wsJpeg.Cells[1, 1, 4, 1].Style.Font.Bold = true;
+
+                string[] jHdrs = { "Row #", "Byte Offset (Hex)", "Len (B)", "Header / Footer Marker", "JPEG Hex Data (FF D8 ... FF D9)" };
+                for (int c = 0; c < jHdrs.Length; c++)
+                {
+                    wsJpeg.Cells[6, c + 1].Value = jHdrs[c];
+                    wsJpeg.Cells[6, c + 1].Style.Font.Bold = true;
+                    wsJpeg.Cells[6, c + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    wsJpeg.Cells[6, c + 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(13, 148, 136));
+                    wsJpeg.Cells[6, c + 1].Style.Font.Color.SetColor(Color.White);
+                }
+                if (jpegBytes != null && jpegBytes.Length > 0)
+                {
+                    int jr = 7;
+                    int rowIdx = 1;
+                    for (int off = 0; off < jpegBytes.Length; off += 128)
+                    {
+                        int len = Math.Min(128, jpegBytes.Length - off);
+                        string marker = "";
+                        if (off == 0 && len >= 2 && jpegBytes[0] == 0xFF && jpegBytes[1] == 0xD8) marker = "HEADER (FF D8)";
+                        if (off + len == jpegBytes.Length && jpegBytes.Length >= 2 &&
+                            jpegBytes[jpegBytes.Length - 2] == 0xFF && jpegBytes[jpegBytes.Length - 1] == 0xD9)
+                        {
+                            marker = string.IsNullOrEmpty(marker) ? "FOOTER (FF D9)" : "HEADER (FF D8) + FOOTER (FF D9)";
+                        }
+                        wsJpeg.Cells[jr, 1].Value = rowIdx++;
+                        wsJpeg.Cells[jr, 2].Value = $"0x{off:X4}";
+                        wsJpeg.Cells[jr, 3].Value = len;
+                        wsJpeg.Cells[jr, 4].Value = marker;
+                        wsJpeg.Cells[jr, 5].Value = BytesToSpacedHex(jpegBytes, off, len);
+                        jr++;
+                    }
+                }
+                ApplyBordersAndAutoFit(wsJpeg, 100);
 
                 var ws = pkg.Workbook.Worksheets.Add("Camera_Chunks");
                 string[] hdrs = {
@@ -2879,7 +3149,7 @@ namespace OpenBirdsOperation
                 int r = 2;
                 foreach (var ch in chunks)
                 {
-                    ulong fAddr = ch.FlashAddr != 0 ? ch.FlashAddr : ResolveCameraFlashAddress(ch.Offset, 0x04800000UL);
+                    ulong fAddr = ch.FlashAddr != 0 ? ch.FlashAddr : ResolveCameraFlashAddress(ch.Offset, defaultBaseAddr);
                     ws.Cells[r, 1].Value = r - 1;
                     ws.Cells[r, 2].Value = ch.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss.fff");
                     ws.Cells[r, 3].Value = ch.ElapsedSec;

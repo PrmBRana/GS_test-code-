@@ -19,7 +19,7 @@ namespace OpenBirdsOperation
         private const int RadioFixedPacketLen = 200;
         private const int LeadingFlagsDefault = 20;
         private const int TrailingFlushBytes = 16;
-        private const string UplinkDestCall = "9NS2S2";
+        private const string UplinkDestCall = "9N2SJ";
         private const int UplinkDestSsid = 1;
         private const string UplinkSrcCall = "GROUND";
         private const int UplinkSrcSsid = 0;
@@ -317,7 +317,7 @@ namespace OpenBirdsOperation
 
         // ---- Live CW Morse Decoder (matches Ground_Station/Main_code/Main_Ground_Station/cw_rx.h) ----
 
-        private class CwMorseDecoder
+        public class CwMorseDecoder
         {
             private const int UnitMs = 80;         // 15 WPM (dit = 80 ms, dah = 240 ms)
             private const int DahMinMs = 160;      // >= 160 ms -> dah
@@ -467,7 +467,8 @@ namespace OpenBirdsOperation
                         {
                             string text = lineBuf.ToString().Trim();
                             lineBuf.Clear();
-                            int cs = text.IndexOf("9NS2S2", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0;
+                            int cs = (text.IndexOf("9N2SJ", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                      text.IndexOf("9NS2S2", StringComparison.OrdinalIgnoreCase) >= 0) ? 1 : 0;
                             emit($"{{\"type\":\"CWRX\",\"text\":\"{text}\",\"callsign\":{cs}}}\r\n");
                         }
                         if (signalActive)
@@ -624,7 +625,7 @@ namespace OpenBirdsOperation
             return (short)(buf[offset] | (buf[offset + 1] << 8));
         }
 
-        private static string FormatRxFrame(byte[] ax25Body, int rssiDb)
+        public static string FormatRxFrame(byte[] ax25Body, int rssiDb)
         {
             if (ax25Body == null || ax25Body.Length < 16) return string.Empty;
 

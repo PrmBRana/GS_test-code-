@@ -51,7 +51,8 @@ static const char *call_end(void)
 {
     const char *p = strstr(s_line, CW_CALLSIGN);
     if (p) return p + strlen(CW_CALLSIGN);
-    p = strstr(s_line, "9NS2S2");
+    p = strstr(s_line, "9N2SJ");
+    if (!p) p = strstr(s_line, "9NS2S2");
     if (p) return p + 6;
     return NULL;
 }
@@ -107,6 +108,7 @@ static void line_flush(void)
     if (s_line_len > 0)
     {
         bool call = (strstr(s_line, CW_CALLSIGN) != NULL ||
+                     strstr(s_line, "9N2SJ") != NULL ||
                      strstr(s_line, "9NS2S2") != NULL ||
                      strstr(s_line, "NEPAL") != NULL);
         bool telem = (s_line_len >= 5 &&

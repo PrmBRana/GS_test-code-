@@ -12,6 +12,7 @@ namespace OpenBirdsOperation
     public partial class inputDialogCW : Form
     {
         private string cwAccum = "";
+        private bool cwJustReceivedCwrx = false;
 
         public event Action<string, Color, string, string, string> OnCwPanelUpdated;
 
@@ -53,6 +54,7 @@ namespace OpenBirdsOperation
         private void btnClear_Click(object sender, EventArgs e)
         {
             cwAccum = "";
+            cwJustReceivedCwrx = false;
             rTBoxCwLog.Clear();
             lblLiveText.Text = "(waiting for Morse beacon)";
             lblLastText.Text = "—";
@@ -182,6 +184,7 @@ namespace OpenBirdsOperation
                     Match m = Regex.Match(line, "\"text\"\\s*:\\s*\"([^\"]*)\"");
                     if (m.Success)
                     {
+                        cwJustReceivedCwrx = true;
                         HandleDecodedOrPartialCwText(m.Groups[1].Value);
                     }
                     return;
@@ -192,6 +195,15 @@ namespace OpenBirdsOperation
                     Match mRssi = Regex.Match(line, "\"rssi\"\\s*:\\s*(-?\\d+)");
                     bool on = mOn.Success && mOn.Groups[1].Value != "0";
                     if (mRssi.Success) SetRssi(int.Parse(mRssi.Groups[1].Value));
+                    if (!on && !string.IsNullOrWhiteSpace(cwAccum))
+                    {
+                        ExtractAndDisplayTelemetry(cwAccum, false);
+                        if (IsCwBeaconComplete(cwAccum))
+                        {
+                            lblLastText.Text = cwAccum;
+                        }
+                        cwJustReceivedCwrx = false;
+                    }
                     SetState(on ? "CARRIER" : "IDLE", on ? Color.FromArgb(21, 128, 61) : Color.FromArgb(51, 65, 85));
                     return;
                 }
@@ -203,6 +215,7 @@ namespace OpenBirdsOperation
                         lblLastText.Text = cwAccum;
                     }
                     cwAccum = "";
+                    cwJustReceivedCwrx = false;
                     if (mRssi.Success) SetRssi(int.Parse(mRssi.Groups[1].Value));
                     SetState("CARRIER", Color.FromArgb(21, 128, 61));
                     return;
@@ -219,6 +232,12 @@ namespace OpenBirdsOperation
                         {
                             if (string.IsNullOrEmpty(cwAccum)) cur = "";
                         }
+                        if (cwJustReceivedCwrx && ch != " " && !string.IsNullOrEmpty(cur) && !cur.EndsWith(" "))
+                        {
+                            // Preserve word gap when trailing WdtRst digits arrive right after an early CWRX flush
+                            cur += " ";
+                        }
+                        cwJustReceivedCwrx = false;
                         if (ch == " " && (string.IsNullOrEmpty(cur) || cur.EndsWith(" ")))
                         {
                             // skip duplicate space
@@ -230,10 +249,10 @@ namespace OpenBirdsOperation
                         cwAccum = cur;
                         lblLiveText.Text = Tail120(cur);
                         SetState("KEYING", Color.FromArgb(180, 83, 9));
+                        ExtractAndDisplayTelemetry(cur, false);
                         if (IsCwBeaconComplete(cur))
                         {
                             lblLastText.Text = cur;
-                            ExtractAndDisplayTelemetry(cur, false);
                         }
                         NotifyMainBanner();
                     }
@@ -330,7 +349,7 @@ namespace OpenBirdsOperation
             // CW2: callsign + 3 currents + 3 status numbers (24hRst, AntFlg, WdtRst)
             if (aCount >= 3 && tokens.Length >= 7) return true;
 
-            if (tokens.Length >= 7 && (clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
+            if (tokens.Length >= 7 && (clean.Contains("9N2SJ") || clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
             return false;
         }
 
@@ -390,9 +409,29 @@ namespace OpenBirdsOperation
             if (currents.Count >= 3) txtBatI.Text = currents[2] + " A";
 
             // Status numbers (flags + WDT reset counter)
-            if (numbers.Count >= 1 && currents.Count >= 2) txtFlag1.Text = numbers[0];
-            if (numbers.Count >= 2 && currents.Count >= 2) txtFlag2.Text = numbers[1];
-            if (numbers.Count >= 3 && currents.Count >= 2) txtWdtRst.Text = numbers[2];
+            if (currents.Count >= 2 && numbers.Count >= 1)
+            {
+                txtFlag1.Text = numbers[0];
+                if (numbers.Count >= 3)
+                {
+                    txtFlag2.Text = numbers[1];
+                    txtWdtRst.Text = numbers[2];
+                }
+                else if (numbers.Count == 2)
+                {
+                    // Handle merged AntFlg + WdtRst (e.g. "144" -> AntFlg="1", WdtRst="44")
+                    string n1 = numbers[1];
+                    if (n1.Length >= 2 && (n1[0] == '0' || n1[0] == '1'))
+                    {
+                        txtFlag2.Text = n1.Substring(0, 1);
+                        txtWdtRst.Text = n1.Substring(1);
+                    }
+                    else
+                    {
+                        txtFlag2.Text = n1;
+                    }
+                }
+            }
 
             if (updateBannerState && (voltages.Count > 0 || temps.Count > 0 || currents.Count > 0))
             {
@@ -461,6 +500,8 @@ namespace OpenBirdsOperation
                 int? lastRssi = null;
                 DateTime now = DateTime.UtcNow;
                 string prevTxt = "";
+                var trailingAfterCwrx = new StringBuilder();
+                bool collectTrailing = false;
 
                 foreach (string raw in rTBoxCwLog.Lines)
                 {
@@ -471,6 +512,30 @@ namespace OpenBirdsOperation
                     Match mRssi = Regex.Match(line, "\"rssi\"\\s*:\\s*(-?\\d+)");
                     if (!mRssi.Success) mRssi = Regex.Match(line, @"RSSI\s+(-?\d+)");
                     if (mRssi.Success && int.TryParse(mRssi.Groups[1].Value, out int rv)) lastRssi = rv;
+
+                    if (line.Contains("\"CWCHAR\"") && collectTrailing && beacons.Count > 0)
+                    {
+                        Match mCh = Regex.Match(line, "\"ch\"\\s*:\\s*\"([^\"]*)\"");
+                        if (mCh.Success)
+                        {
+                            string ch = mCh.Groups[1].Value;
+                            if (!string.IsNullOrEmpty(ch))
+                            {
+                                trailingAfterCwrx.Append(ch);
+                                var lastRec = beacons[beacons.Count - 1];
+                                string merged = (prevTxt + " " + trailingAfterCwrx.ToString().Trim()).Trim();
+                                var reparsed = GsExcelLogger.ParseCwTextToRecord(merged, lastRec.TimestampUtc, now, null, lastRssi, lastRec.Index);
+                                beacons[beacons.Count - 1] = reparsed;
+                            }
+                        }
+                        continue;
+                    }
+                    if (line.Contains("\"CWCAR\"") || (line.Contains("\"CWSIG\"") && line.Contains("\"on\":0")))
+                    {
+                        collectTrailing = false;
+                        trailingAfterCwrx.Clear();
+                        continue;
+                    }
 
                     string decodedTxt = null;
                     if (line.Contains("\"CWRX\""))
@@ -487,7 +552,7 @@ namespace OpenBirdsOperation
                         decodedTxt = line;
                     }
                     else if (!line.StartsWith("{") && !line.StartsWith("[CW]") &&
-                             (line.Contains("9NS2S2") || line.Contains("NEPAL") || Regex.IsMatch(line, @"\d+(\.\d+)?[VvCcAa]\b")))
+                             (line.Contains("9N2SJ") || line.Contains("9NS2S2") || line.Contains("NEPAL") || Regex.IsMatch(line, @"\d+(\.\d+)?[VvCcAa]\b")))
                     {
                         decodedTxt = line;
                     }
@@ -495,7 +560,10 @@ namespace OpenBirdsOperation
                     if (!string.IsNullOrWhiteSpace(decodedTxt) && !string.Equals(decodedTxt, prevTxt, StringComparison.OrdinalIgnoreCase))
                     {
                         prevTxt = decodedTxt;
-                        beacons.Add(GsExcelLogger.ParseCwTextToRecord(decodedTxt, now, now, null, lastRssi, beacons.Count + 1));
+                        trailingAfterCwrx.Clear();
+                        var rec = GsExcelLogger.ParseCwTextToRecord(decodedTxt, now, now, null, lastRssi, beacons.Count + 1);
+                        beacons.Add(rec);
+                        collectTrailing = (rec.CwType == "CW-2 (I/Flags)" && !rec.WdtRst.HasValue);
                     }
                 }
 

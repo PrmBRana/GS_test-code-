@@ -80,6 +80,8 @@ namespace OpenBirdsOperation
         private volatile bool autoSaveDirty = false;
         private volatile bool autoSaveInProgress = false;
         private string autoSaveSessionFolder = null;
+        private readonly object gsLogFileLock = new object();
+        private string gsLogFilePath = null;
         private bool syncingCmdFields = false;
         private CheckBox chkRsvAfterTime;
         private TextBox txtRsvTime;
@@ -111,6 +113,11 @@ namespace OpenBirdsOperation
         private ComboBox cmbSoundProfile;
         private ComboBox cmbAckSound;
         private ComboBox cmbNackSound;
+        private Button btnListenSignal;
+        private ComboBox cmbListenMode;
+        private Button btnDecodeWav;
+        private Panel panelDummyRxDecode;
+        private RichTextBox rtbDummyRxDecode;
         private ComboBox cmbQuickCommand;
         private List<Tuple<string, string, string>> quickCommandEntries;
         private RadioButton rbDummyMode;
@@ -198,6 +205,8 @@ namespace OpenBirdsOperation
         private bool TncPortConnected = false;
         private PlutoSdrLink plutoSdrLink = null;
         private bool plutoSdrConnected = false;
+        private AudioSignalDecoder audioSignalDecoder = null;
+        private bool audioListenerConnected = false;
         private bool RadioPortConnected = false;
         private bool RotatorPortConnected = false;
         private bool ReceivedDataKissFrameFlag = false;
@@ -657,6 +666,7 @@ namespace OpenBirdsOperation
             //Add port list into each COM port ComboBox (prioritize STM32 NUCLEO ttyACM / ttyUSB / COM serial ports)
             List<string> ports = GetAvailableSerialPorts();
             TncPortComboBox.Items.Add(PlutoSdrLink.DisplayPortName);
+            TncPortComboBox.Items.Add(AudioSignalDecoder.DisplayPortName);
             foreach (string port in ports)
             {
                 TncPortComboBox.Items.Add(port);
@@ -784,6 +794,10 @@ namespace OpenBirdsOperation
             autoSaveExcelTimer.Interval = 1000;  // Fast 1s real-time auto-save when new packets arrive
             autoSaveExcelTimer.Tick += AutoSaveExcelTimer_Tick;
             autoSaveExcelTimer.Enabled = true;
+            if (chkAutoSaveExcel != null)
+            {
+                chkAutoSaveExcel.CheckedChanged += ChkAutoSaveExcel_CheckedChanged;
+            }
 
             try
             {
@@ -1015,6 +1029,10 @@ namespace OpenBirdsOperation
                                 ? $"[MORSE TX] \"{Sending_command}\" -> {morsePattern}\n"
                                 : $"[DUMMY TX] {Sending_command}\n");
                         }
+                        if (!isMorseRadioMode)
+                        {
+                            RunDummyG3ruhLoopbackDecode(Sending_command);
+                        }
                     }
                     finally
                     {
@@ -1028,6 +1046,10 @@ namespace OpenBirdsOperation
                         RxDataTextBox.AppendText(isMorseRadioMode
                             ? $"[MORSE TX (Local)] \"{Sending_command}\" -> {morsePattern}\n"
                             : $"[DUMMY TX (Local)] {Sending_command}\n");
+                    }
+                    if (!isMorseRadioMode)
+                    {
+                        RunDummyG3ruhLoopbackDecode(Sending_command);
                     }
                 }
                 return;
@@ -1235,6 +1257,7 @@ namespace OpenBirdsOperation
                             payloadBytes[hi] = Convert.ToByte(hexTokens[hi], 16);
                         }
                         plutoSdrLink.TransmitPayload(payloadBytes, cleanHex);
+                        AppendGsTimestampedLog("TX", "PlutoSDR: " + cleanHex + (string.IsNullOrWhiteSpace(Sending_coments) ? "" : " | " + Sending_coments));
                         sessionExcelLogger.RecordLinkEvent("CMD_TX", cleanHex + (string.IsNullOrWhiteSpace(Sending_coments) ? "" : " | " + Sending_coments));
                         AppendUplinkToAddressDataExcel(cleanHex);
                         MarkExcelDirtyAndRefreshCounter();
@@ -1290,6 +1313,7 @@ namespace OpenBirdsOperation
                         }
 
                         TncPort.WriteLine(uplinkCommand);
+                        AppendGsTimestampedLog("TX", "TNC: " + uplinkCommand + " (" + cleanHex + ")" + (string.IsNullOrWhiteSpace(Sending_coments) ? "" : " | " + Sending_coments));
                         sessionExcelLogger.RecordLinkEvent("CMD_TX", cleanHex + (string.IsNullOrWhiteSpace(Sending_coments) ? "" : " | " + Sending_coments));
                         AppendUplinkToAddressDataExcel(cleanHex);
                         MarkExcelDirtyAndRefreshCounter();
@@ -1689,6 +1713,7 @@ namespace OpenBirdsOperation
                         {
                             try
                             {
+                                AppendDummyRxDecodeFrame(frameRec);
                                 sessionExcelLogger.RecordPlutoAx25Frame(frameRec);
                                 if (frameRec != null && frameRec.Category == "ACK")
                                 {
@@ -1715,6 +1740,7 @@ namespace OpenBirdsOperation
                             catch { }
                         };
                         plutoSdrLink.Connect();
+                        AppendGsTimestampedLog("LINK", $"Connected to {PlutoSdrLink.DisplayPortName}");
                         plutoSdrConnected = true;
                         TncPortConnected = true;
                         TransmitButton.Enabled = true;
@@ -1725,6 +1751,20 @@ namespace OpenBirdsOperation
                         FmdRadioButton.Checked = true;
                         FmdRadioButton.Enabled = true; // Telemetry
                         CwRadioButton.Enabled = true;  // Digipeater
+                        return;
+                    }
+
+                    if (TncPortComboBox.Text == AudioSignalDecoder.DisplayPortName)
+                    {
+                        StartAudioSignalListener();
+                        TncPortConnected = true;
+                        TncPortComboBox.Enabled = false;
+                        TncBaudComboBox.Enabled = false;
+                        TncConnectButton.Text = "DisConnect";
+
+                        FmdRadioButton.Checked = true;
+                        FmdRadioButton.Enabled = true;
+                        CwRadioButton.Enabled = false;
                         return;
                     }
 
@@ -1758,6 +1798,7 @@ namespace OpenBirdsOperation
                         System.Diagnostics.Trace.WriteLine("Connect STM32WL55 / ADDNICS TNC @ 115200");
                     }
                     TncPort.Open();
+                    AppendGsTimestampedLog("LINK", $"Connected TNC serial port {TncPort.PortName} @ {baud} bd");
                     try { TncPort.DiscardInBuffer(); } catch { }
                     TELEMETRY_FLAG = true;
                     DIGIPEATER_FLAG = false;
@@ -1796,10 +1837,17 @@ namespace OpenBirdsOperation
                             plutoSdrLink = null;
                         }
                         plutoSdrConnected = false;
+                        AppendGsTimestampedLog("LINK", "Disconnected Pluto+ SDR");
+                    }
+                    else if (audioListenerConnected)
+                    {
+                        StopAudioSignalListener();
                     }
                     else
                     {
+                        string closedPort = TncPort.PortName;
                         TncPort.Close();
+                        AppendGsTimestampedLog("LINK", $"Disconnected TNC serial port {closedPort}");
                     }
                     TncPortConnected = false;
                     TransmitButton.Enabled = false;
@@ -1866,6 +1914,143 @@ namespace OpenBirdsOperation
 
         }
 
+        private void AppendDummyRxDecodeFrame(RawAx25FrameRecord rec)
+        {
+            if (rec == null || rtbDummyRxDecode == null) return;
+            try
+            {
+                string ts = DateTime.Now.ToString("HH:mm:ss.fff");
+                string crc = rec.CrcOk ? "OK" : "FAIL";
+                string txt = "";
+                if (rec.PayloadBytes != null && rec.PayloadBytes.Length > 0)
+                {
+                    var sbTxt = new StringBuilder(rec.PayloadBytes.Length);
+                    for (int i = 0; i < rec.PayloadBytes.Length; i++)
+                    {
+                        byte b = rec.PayloadBytes[i];
+                        sbTxt.Append(b >= 32 && b <= 126 ? (char)b : '.');
+                    }
+                    txt = sbTxt.ToString();
+                }
+
+                string entry =
+                    $"[{ts}] [{rec.SourceLink}] {rec.SrcCall}-{rec.SrcSsid} -> {rec.DestCall}-{rec.DestSsid} | CRC:{crc} (0x{rec.FcsRx:X4}) | {rec.PayloadLen}B\n" +
+                    $"  HEX : {rec.PayloadHex}\n" +
+                    $"  TEXT: {txt}\n";
+
+                AppendGsTimestampedLog("AX25-DECODE", entry);
+
+                if (rtbDummyRxDecode.InvokeRequired)
+                {
+                    rtbDummyRxDecode.BeginInvoke((MethodInvoker)delegate
+                    {
+                        rtbDummyRxDecode.AppendText(entry);
+                        rtbDummyRxDecode.SelectionStart = rtbDummyRxDecode.TextLength;
+                        rtbDummyRxDecode.ScrollToCaret();
+                    });
+                }
+                else
+                {
+                    rtbDummyRxDecode.AppendText(entry);
+                    rtbDummyRxDecode.SelectionStart = rtbDummyRxDecode.TextLength;
+                    rtbDummyRxDecode.ScrollToCaret();
+                }
+            }
+            catch { }
+        }
+
+        private void RunDummyG3ruhLoopbackDecode(string inputData)
+        {
+            if (string.IsNullOrWhiteSpace(inputData)) return;
+            try
+            {
+                byte[] payload = Encoding.UTF8.GetBytes(inputData.Trim());
+                byte[] rfPacket = PlutoSdrLink.EncodeRfPacket(payload);
+                var dec = new PlutoSdrLink.G3ruhAx25Decoder(false, null);
+                var frames = dec.FeedBytesDetailed(rfPacket, rfPacket.Length);
+                foreach (var df in frames)
+                {
+                    var rec = PlutoSdrLink.BuildRawAx25Record(df, 0, "DUMMY-GMSK-G3RUH");
+                    AppendDummyRxDecodeFrame(rec);
+                }
+            }
+            catch { }
+        }
+
+        private void EnsureAudioSignalDecoder()
+        {
+            if (audioSignalDecoder != null) return;
+            audioSignalDecoder = new AudioSignalDecoder();
+            if (cmbListenMode != null && cmbListenMode.SelectedIndex >= 0)
+            {
+                audioSignalDecoder.Mode = (AudioSignalDecoder.ListenMode)cmbListenMode.SelectedIndex;
+            }
+            audioSignalDecoder.OnAx25FrameDecoded += (frameRec) =>
+            {
+                try
+                {
+                    AppendDummyRxDecodeFrame(frameRec);
+                    sessionExcelLogger.RecordPlutoAx25Frame(frameRec);
+                    if (frameRec != null && frameRec.Category == "ACK")
+                    {
+                        RecordAckReceived();
+                    }
+                    else if (frameRec != null && frameRec.Category == "NACK")
+                    {
+                        RecordNackReceived();
+                    }
+                    else
+                    {
+                        EnqueueGmskPacketSound();
+                    }
+                    MarkExcelDirtyAndRefreshCounter();
+                }
+                catch { }
+            };
+            audioSignalDecoder.OnTextReceived += (msg) =>
+            {
+                try
+                {
+                    ProcessSerialBytes(Encoding.UTF8.GetBytes(msg));
+                }
+                catch { }
+            };
+        }
+
+        private void StartAudioSignalListener()
+        {
+            EnsureAudioSignalDecoder();
+            if (cmbListenMode != null && cmbListenMode.SelectedIndex >= 0)
+            {
+                audioSignalDecoder.Mode = (AudioSignalDecoder.ListenMode)cmbListenMode.SelectedIndex;
+            }
+            audioListenerConnected = true;
+            TELEMETRY_FLAG = true;
+            DIGIPEATER_FLAG = false;
+            audioSignalDecoder.Start();
+            AppendGsTimestampedLog("LINK", $"Started Audio Signal Listener (Mode={audioSignalDecoder.Mode})");
+            if (btnListenSignal != null)
+            {
+                btnListenSignal.Text = "Listening ON";
+                btnListenSignal.BackColor = Color.FromArgb(21, 128, 61);
+            }
+        }
+
+        private void StopAudioSignalListener()
+        {
+            audioListenerConnected = false;
+            if (audioSignalDecoder != null)
+            {
+                audioSignalDecoder.Stop();
+                AppendGsTimestampedLog("LINK", "Stopped Audio Signal Listener");
+            }
+            if (btnListenSignal != null)
+            {
+                btnListenSignal.Text = "Listen: OFF";
+                btnListenSignal.BackColor = Color.FromArgb(51, 65, 85);
+            }
+        }
+
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             try
@@ -1879,6 +2064,7 @@ namespace OpenBirdsOperation
             }
             catch { }
             try { plutoSdrLink?.Disconnect(); } catch { }
+            try { audioSignalDecoder?.Stop(); } catch { }
             try { if (TncPort.IsOpen) TncPort.Close(); } catch { }
             try { if (RadioPort.IsOpen) RadioPort.Close(); } catch { }
             try { if (RotatorPort.IsOpen) RotatorPort.Close(); } catch { }
@@ -1893,6 +2079,16 @@ namespace OpenBirdsOperation
             if (CommandLabel != null)
             {
                 CommandLabel.Text = !dummy ? "Command(HEX)" : (morse ? "Morse Text" : "Dummy Data");
+            }
+            bool showDummyDecode = dummy && !morse;
+            if (panelDummyRxDecode != null)
+            {
+                panelDummyRxDecode.Visible = showDummyDecode;
+                if (showDummyDecode) panelDummyRxDecode.BringToFront();
+            }
+            if (panelPongBox != null)
+            {
+                panelPongBox.Visible = !showDummyDecode;
             }
             if (Command_HEX != null)
             {
@@ -2081,7 +2277,7 @@ namespace OpenBirdsOperation
 
                 // STM32WL55 GS (115200 baud) and Pluto+ SDR emit UTF-8 text/JSON lines;
                 // only treat as binary KISS when NOT in 115200 text console mode.
-                bool isTextConsoleMode = plutoSdrConnected || (TncPort != null && TncPort.BaudRate == 115200);
+                bool isTextConsoleMode = plutoSdrConnected || audioListenerConnected || (TncPort != null && TncPort.BaudRate == 115200);
                 bool hasKissOrBinary = false;
                 if (!isTextConsoleMode)
                 {
@@ -2409,6 +2605,18 @@ namespace OpenBirdsOperation
             catch { }
         }
 
+        private void ChkAutoSaveExcel_CheckedChanged(object sender, EventArgs e)
+        {
+            if (chkAutoSaveExcel != null && chkAutoSaveExcel.Checked)
+            {
+                // Start a fresh timestamped folder so clicking Auto-Save saves all into new separate files
+                string baseDir = ResolveStorageDir("EXCEL_EXPORTS");
+                autoSaveSessionFolder = Path.Combine(baseDir, "GS_Session_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                autoSaveDirty = true;
+                AutoSaveExcelTimer_Tick(sender, EventArgs.Empty);
+            }
+        }
+
         private void AutoSaveExcelTimer_Tick(object sender, EventArgs e)
         {
             if (chkAutoSaveExcel == null || !chkAutoSaveExcel.Checked) return;
@@ -2506,10 +2714,70 @@ namespace OpenBirdsOperation
             }
         }
 
+        private string EnsureGsLogFilePath()
+        {
+            if (!string.IsNullOrEmpty(gsLogFilePath)) return gsLogFilePath;
+            string baseDir = ResolveStorageDir("LOG_DETAILS");
+            string dayDir = Path.Combine(baseDir, dtAppStart.ToString("yyyyMMdd"));
+            if (!Directory.Exists(dayDir))
+            {
+                Directory.CreateDirectory(dayDir);
+            }
+            gsLogFilePath = Path.Combine(dayDir, "GS_Log_" + dtAppStart.ToString("yyyyMMdd_HHmmss") + ".log");
+            return gsLogFilePath;
+        }
+
+        private void AppendGsTimestampedLog(string category, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            try
+            {
+                string ts = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
+                string tag = string.IsNullOrWhiteSpace(category) ? "GS" : category.Trim();
+                string[] lines = text.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+                var sb = new StringBuilder();
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (i == lines.Length - 1 && lines[i].Length == 0) continue;
+                    sb.Append('[').Append(ts).Append("] [").Append(tag).Append("] ").AppendLine(lines[i]);
+                }
+                if (sb.Length == 0) return;
+
+                lock (gsLogFileLock)
+                {
+                    string path = EnsureGsLogFilePath();
+                    File.AppendAllText(path, sb.ToString(), Encoding.UTF8);
+                }
+            }
+            catch { }
+        }
+
+        private static string PrefixConsoleLinesWithTimestamp(string data)
+        {
+            if (string.IsNullOrEmpty(data)) return data;
+            string ts = DateTime.Now.ToString("HH:mm:ss.fff");
+            string normalized = data.Replace("\r\n", "\n").Replace("\r", "\n");
+            string[] lines = normalized.Split('\n');
+            var sb = new StringBuilder(data.Length + lines.Length * 16);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (i == lines.Length - 1 && lines[i].Length == 0) break;
+                string ln = lines[i];
+                if (ln.Length > 0)
+                {
+                    sb.Append('[').Append(ts).Append("] ").Append(ln);
+                }
+                if (i < lines.Length - 1) sb.Append('\n');
+            }
+            return sb.ToString();
+        }
+
         private delegate void AddRxDataDelegate(string data);
         private void AddRxData(string data)
         {
-            this.RxDataTextBox.AppendText(data);
+            AppendGsTimestampedLog("RX", data);
+            string stamped = PrefixConsoleLinesWithTimestamp(data);
+            this.RxDataTextBox.AppendText(stamped);
             receivedPacketNumber += (data.Split('\n').Length - 1);
             RefreshRxCounterLabel();
         }
@@ -2545,6 +2813,15 @@ namespace OpenBirdsOperation
                 string fileName = time + "_LOG_raw.txt";
                 string absolutePath = System.IO.Path.Combine(folderPath, fileName);
                 File.WriteAllText(absolutePath, rawRxData, Encoding.UTF8);
+
+                lock (gsLogFileLock)
+                {
+                    if (!string.IsNullOrEmpty(gsLogFilePath) && File.Exists(gsLogFilePath))
+                    {
+                        string tsLogCopy = System.IO.Path.Combine(folderPath, time + "_GS_Timestamped_Log.log");
+                        File.Copy(gsLogFilePath, tsLogCopy, true);
+                    }
+                }
 
                 ExportFolderResult res = sessionExcelLogger.ExportAllToFolder(folderPath, rawRxData);
 
@@ -3079,6 +3356,7 @@ namespace OpenBirdsOperation
                 RadioPortComboBox.Items.Clear();
                 RotatorPortComboBox.Items.Clear();
                 TncPortComboBox.Items.Add(PlutoSdrLink.DisplayPortName);
+                TncPortComboBox.Items.Add(AudioSignalDecoder.DisplayPortName);
                 foreach (string port in ports)
                 {
                     TncPortComboBox.Items.Add(port);
@@ -3613,7 +3891,7 @@ namespace OpenBirdsOperation
                             line.Contains("\"CWCAR\"") || line.Contains("\"CWCHAR\"") ||
                             line.Contains("[CW DECODED]") || line.Contains("[CW]") ||
                             line.Contains("[CW TLM-1]") || line.Contains("[CW TLM-2]") ||
-                            line.Contains("9NS2S2") || line.Contains("NEPAL");
+                            line.Contains("9N2SJ") || line.Contains("9NS2S2") || line.Contains("NEPAL");
 
             if (!isCwLine && !isTxEcho &&
                 (recordedPacket || line.Contains("[GS-AX25-HEX]") || line.Contains("\"type\":\"HK\"") ||
@@ -4793,6 +5071,163 @@ namespace OpenBirdsOperation
                 };
                 panelCwLive.Controls.Add(cmbNackSound);
                 cmbNackSound.BringToFront();
+
+                btnListenSignal = new Button
+                {
+                    Text = "Listen: OFF",
+                    Font = new Font("MS Gothic", 8F, FontStyle.Bold),
+                    Location = new Point(Math.Max(268, sndRightX - 304), 3),
+                    Size = new Size(102, 19),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                    BackColor = Color.FromArgb(51, 65, 85),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    UseVisualStyleBackColor = false
+                };
+                btnListenSignal.FlatAppearance.BorderSize = 0;
+                btnListenSignal.Click += (s, e) =>
+                {
+                    if (audioListenerConnected)
+                    {
+                        StopAudioSignalListener();
+                    }
+                    else
+                    {
+                        StartAudioSignalListener();
+                    }
+                };
+                panelCwLive.Controls.Add(btnListenSignal);
+                btnListenSignal.BringToFront();
+
+                cmbListenMode = new ComboBox
+                {
+                    DropDownStyle = ComboBoxStyle.DropDownList,
+                    Font = new Font("Microsoft Sans Serif", 7.8F, FontStyle.Bold),
+                    Location = new Point(Math.Max(372, sndRightX - 198), 3),
+                    Size = new Size(138, 19),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                    BackColor = Color.FromArgb(30, 41, 59),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat
+                };
+                cmbListenMode.Items.AddRange(new object[]
+                {
+                    "Auto (CW+1200+4800+9600)",
+                    "1200 bd AFSK",
+                    "1200 bd GMSK",
+                    "4800 bd GMSK/G3RUH",
+                    "9600 bd GMSK/G3RUH",
+                    "CW Morse"
+                });
+                cmbListenMode.SelectedIndex = 0;
+                cmbListenMode.SelectedIndexChanged += (s, e) =>
+                {
+                    if (audioSignalDecoder != null)
+                    {
+                        audioSignalDecoder.Mode = (AudioSignalDecoder.ListenMode)cmbListenMode.SelectedIndex;
+                    }
+                };
+                panelCwLive.Controls.Add(cmbListenMode);
+                cmbListenMode.BringToFront();
+
+                btnDecodeWav = new Button
+                {
+                    Text = "WAV...",
+                    Font = new Font("MS Gothic", 8F, FontStyle.Bold),
+                    Location = new Point(Math.Max(512, sndRightX - 56), 3),
+                    Size = new Size(50, 19),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                    BackColor = Color.FromArgb(37, 99, 235),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    UseVisualStyleBackColor = false
+                };
+                btnDecodeWav.FlatAppearance.BorderSize = 0;
+                btnDecodeWav.Click += (s, e) =>
+                {
+                    using (var ofd = new OpenFileDialog())
+                    {
+                        ofd.Title = "Select WAV Signal Recording (1200bd AFSK / CW / G3RUH)";
+                        ofd.Filter = "WAV Audio (*.wav)|*.wav|All Files (*.*)|*.*";
+                        if (ofd.ShowDialog() == DialogResult.OK)
+                        {
+                            EnsureAudioSignalDecoder();
+                            string path = ofd.FileName;
+                            ThreadPool.QueueUserWorkItem(_ =>
+                            {
+                                try { audioSignalDecoder.DecodeWavFile(path); }
+                                catch (Exception ex)
+                                {
+                                    ProcessSerialBytes(Encoding.UTF8.GetBytes($"[AUDIO WAV ERROR] {ex.Message}\r\n"));
+                                }
+                            });
+                        }
+                    }
+                };
+                panelCwLive.Controls.Add(btnDecodeWav);
+                btnDecodeWav.BringToFront();
+            }
+
+            if (tabPage1 != null && panelPongBox != null && panelDummyRxDecode == null)
+            {
+                panelDummyRxDecode = new Panel
+                {
+                    Name = "panelDummyRxDecode",
+                    Location = panelPongBox.Location,
+                    Size = panelPongBox.Size,
+                    Anchor = panelPongBox.Anchor,
+                    BackColor = Color.FromArgb(15, 23, 42),
+                    BorderStyle = BorderStyle.FixedSingle,
+                    Visible = false
+                };
+
+                var lblDummyTitle = new Label
+                {
+                    AutoSize = true,
+                    Text = "AX.25 / GMSK / G3RUH DECODE",
+                    Font = new Font("MS Gothic", 8.5F, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(56, 189, 248),
+                    Location = new Point(6, 5),
+                    BackColor = Color.Transparent
+                };
+
+                var btnClearDummyRx = new Button
+                {
+                    Text = "Clear",
+                    Font = new Font("MS Gothic", 7.5F, FontStyle.Bold),
+                    Size = new Size(46, 18),
+                    Location = new Point(Math.Max(180, panelDummyRxDecode.Width - 52), 3),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                    BackColor = Color.FromArgb(51, 65, 85),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    UseVisualStyleBackColor = false
+                };
+                btnClearDummyRx.FlatAppearance.BorderSize = 0;
+                btnClearDummyRx.Click += (s, e) =>
+                {
+                    if (rtbDummyRxDecode != null) rtbDummyRxDecode.Clear();
+                };
+
+                rtbDummyRxDecode = new RichTextBox
+                {
+                    Name = "rtbDummyRxDecode",
+                    Location = new Point(4, 24),
+                    Size = new Size(Math.Max(100, panelDummyRxDecode.Width - 8), Math.Max(60, panelDummyRxDecode.Height - 28)),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                    BackColor = Color.FromArgb(2, 6, 23),
+                    ForeColor = Color.FromArgb(134, 239, 172),
+                    Font = new Font("Consolas", 8.5F, FontStyle.Regular),
+                    BorderStyle = BorderStyle.None,
+                    ReadOnly = true,
+                    WordWrap = true,
+                    ScrollBars = RichTextBoxScrollBars.Vertical
+                };
+
+                panelDummyRxDecode.Controls.Add(lblDummyTitle);
+                panelDummyRxDecode.Controls.Add(btnClearDummyRx);
+                panelDummyRxDecode.Controls.Add(rtbDummyRxDecode);
+                tabPage1.Controls.Add(panelDummyRxDecode);
             }
 
             if (tabPage1 != null && Command_HEX != null && cmbQuickCommand == null)
@@ -5585,6 +6020,8 @@ namespace OpenBirdsOperation
                 if (c == panelOrgHeader || c == panelCwLive || c == freqLabel ||
                     c == btnThemeToggle || c == btnApplyFreq || c == btnSendPing ||
                     c == btnCwSoundToggle || c == cmbSoundProfile || c == cmbAckSound || c == cmbNackSound ||
+                    c == btnListenSignal || c == cmbListenMode || c == btnDecodeWav ||
+                    c == panelDummyRxDecode || c == rtbDummyRxDecode ||
                     c == SaveReceiveDataButton || c == btnSaveAllExcel ||
                     c == btn_clear || c == TransmitButton || c == btnApplyCmdParams ||
                     c == lblPongStatus || c == lblCwMainState)
@@ -6135,6 +6572,7 @@ namespace OpenBirdsOperation
                         System.Diagnostics.Trace.WriteLine("Connect STM32WL55 / ADDNICS TNC @ 115200");
                     }
                     TncPort.Open();
+                    AppendGsTimestampedLog("LINK", $"Connected TNC serial port {TncPort.PortName} @ {refreshBaud} bd");
                     try { TncPort.DiscardInBuffer(); } catch { }
                     TncPortConnected = true;
                     TransmitButton.Enabled = true;

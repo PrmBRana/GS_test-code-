@@ -40,7 +40,7 @@ extern "C" {
 #define GS_CFG_DEFAULT_RX_FREQ_HZ         DEFAULT_RX_FREQUENCY_HZ /* 435.000 MHz Downlink (Low) */
 #define GS_CFG_DEFAULT_SRC_CALLSIGN       "GROUND"
 #define GS_CFG_DEFAULT_SRC_SSID           0
-#define GS_CFG_DEFAULT_DEST_CALLSIGN      "9NS2S2"
+#define GS_CFG_DEFAULT_DEST_CALLSIGN      "9N2SJ"
 #define GS_CFG_DEFAULT_DEST_SSID          1
 #define GS_CFG_DEFAULT_TX_POWER_DBM       RADIO_TX_POWER_DBM      /* +22 dBm (High Power RFO_HP) */
 #define GS_CFG_DEFAULT_BITRATE_BPS        RADIO_BIT_RATE_BPS      /* 4800 bps GMSK */

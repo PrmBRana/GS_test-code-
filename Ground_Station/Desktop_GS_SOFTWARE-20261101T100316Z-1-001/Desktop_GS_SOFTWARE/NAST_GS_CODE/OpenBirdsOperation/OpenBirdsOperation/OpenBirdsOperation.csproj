@@ -192,6 +192,7 @@
       <DependentUpon>operationMain.cs</DependentUpon>
     </Compile>
     <Compile Include="Program.cs" />
+    <Compile Include="AudioSignalDecoder.cs" />
     <Compile Include="PlutoSdrLink.cs" />
     <Compile Include="GsExcelLogger.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

@@ -322,6 +322,7 @@ static void GS_CW_Event(CwEvt_t evt, char ch, const char *text,
         if (text) {
             /* Locate start of payload after callsign if present */
             const char *p = strstr(text, CW_CALLSIGN);
+            if (!p) p = strstr(text, "9N2SJ");
             if (!p) p = strstr(text, "9NS2S2");
             if (!p) p = strstr(text, "NEPAL");
             if (p) {
