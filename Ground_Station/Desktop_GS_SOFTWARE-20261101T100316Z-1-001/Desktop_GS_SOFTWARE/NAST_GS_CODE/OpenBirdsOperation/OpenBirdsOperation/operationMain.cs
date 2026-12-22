@@ -1208,12 +1208,12 @@ namespace OpenBirdsOperation
                             }
                             else if (cleanHex.StartsWith("53 01 1D D2 F6") || cleanHex.StartsWith("53 01 1D D4 F6"))
                             {
-                                activeCamStartAddr = 0x05800000UL + (txStartAddr < 0x01000000u ? txStartAddr : 0u);
+                                activeCamStartAddr = 0x05600000UL + (txStartAddr < 0x00E00000u ? txStartAddr : 0u);
                             }
                             else if (cleanHex.StartsWith("53 01 1D D2 F5") || cleanHex.StartsWith("53 01 1D D4 F5") ||
                                      cleanHex.StartsWith("53 04 CC 5E BD"))
                             {
-                                activeCamStartAddr = 0x04800000UL + (txStartAddr < 0x01000000u ? txStartAddr : 0u);
+                                activeCamStartAddr = 0x04800000UL + (txStartAddr < 0x00E00000u ? txStartAddr : 0u);
                             }
                             bool isFm2 = (txToks[3] == "D3" || txToks[3] == "D4");
                             string missionHint = "";

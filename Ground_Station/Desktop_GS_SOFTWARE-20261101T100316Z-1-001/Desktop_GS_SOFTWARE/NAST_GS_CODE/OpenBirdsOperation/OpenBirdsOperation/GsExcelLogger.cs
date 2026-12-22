@@ -315,6 +315,16 @@ namespace OpenBirdsOperation
                     _activeCameraPartitionBase = 0x05600000UL;
                     _activeCameraSkipBytes = startAddr - 0x05600000u;
                 }
+                else if (string.Equals(missionHint, "CAM_NIR", StringComparison.OrdinalIgnoreCase))
+                {
+                    _activeCameraPartitionBase = 0x05600000UL;
+                    _activeCameraSkipBytes = (startAddr < 0x00E00000u) ? startAddr : 0U;
+                }
+                else if (string.Equals(missionHint, "CAM_RGB", StringComparison.OrdinalIgnoreCase))
+                {
+                    _activeCameraPartitionBase = 0x04800000UL;
+                    _activeCameraSkipBytes = (startAddr < 0x00E00000u) ? startAddr : 0U;
+                }
                 else
                 {
                     _activeCameraSkipBytes = 0U;
@@ -847,7 +857,6 @@ namespace OpenBirdsOperation
                 // CAMERA JSON from STM32WL55 UART
                 if (line.IndexOf("\"type\":\"CAMERA\"", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    if (alreadyCapturedByExactAx25) return false;
                     Match mPkt = Regex.Match(line, "\"pkt\"\\s*:\\s*(\\d+)");
                     Match mTot = Regex.Match(line, "\"total\"\\s*:\\s*(\\d+)");
                     Match mOff = Regex.Match(line, "\"offset\"\\s*:\\s*(\\d+)");
@@ -862,6 +871,20 @@ namespace OpenBirdsOperation
                             int tot = mTot.Success ? int.Parse(mTot.Groups[1].Value) : 0;
                             uint off = mOff.Success ? uint.Parse(mOff.Groups[1].Value) : (uint)((pkt - 1) * 128);
                             int dlen = mLen.Success ? int.Parse(mLen.Groups[1].Value) : data.Length;
+                            // Deduplicate only if this exact camera chunk was ALREADY captured by [GS-AX25-HEX]
+                            // (never drop Packet #1 / FF D8 just because an ACK arrived <1.2s earlier!)
+                            if (alreadyCapturedByExactAx25 && _camChunks.Count > 0)
+                            {
+                                var lastCam = _camChunks[_camChunks.Count - 1];
+                                if ((now - lastCam.TimestampUtc).TotalMilliseconds < 1500.0 &&
+                                    lastCam.Offset == (off + _activeCameraSkipBytes) &&
+                                    lastCam.RawBytes != null && lastCam.RawBytes.Length == data.Length &&
+                                    (data.Length < 4 || (lastCam.RawBytes[0] == data[0] && lastCam.RawBytes[1] == data[1] &&
+                                                         lastCam.RawBytes[2] == data[2] && lastCam.RawBytes[3] == data[3])))
+                                {
+                                    return false;
+                                }
+                            }
                             byte[] fullPayload = BuildChunkPayload(0xCA, 0xFE, (ushort)(pkt > 0 ? pkt - 1 : 0), (ushort)tot, off, (ushort)dlen, 0, data);
                             RecordReconstructedUartFrameLocked(fullPayload, now, _uartLastRssi, _uartLastSnr);
                             return true;
@@ -873,7 +896,6 @@ namespace OpenBirdsOperation
                 // FLASH JSON header from STM32WL55 UART (followed immediately by [FLASH-HEX] line)
                 if (line.IndexOf("\"type\":\"FLASH\"", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    if (alreadyCapturedByExactAx25) return false;
                     Match mPkt = Regex.Match(line, "\"pkt\"\\s*:\\s*(\\d+)");
                     Match mTot = Regex.Match(line, "\"total\"\\s*:\\s*(\\d+)");
                     Match mAddr = Regex.Match(line, "\"addr\"\\s*:\\s*(\\d+)");
@@ -894,7 +916,6 @@ namespace OpenBirdsOperation
 
                 if (line.IndexOf("[FLASH-HEX]", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    if (alreadyCapturedByExactAx25) { _pendingUartFlash = null; return false; }
                     int idx = line.IndexOf("[FLASH-HEX]", StringComparison.OrdinalIgnoreCase) + "[FLASH-HEX]".Length;
                     string hexOnly = Regex.Replace(line.Substring(idx), @"[^0-9a-fA-F]", "");
                     bool recorded = false;
@@ -907,9 +928,23 @@ namespace OpenBirdsOperation
                             int tot = _pendingUartFlash != null ? _pendingUartFlash.TotalPkts : 0;
                             uint addr = _pendingUartFlash != null ? (uint)_pendingUartFlash.FlashAddr : 0;
                             byte stat = _pendingUartFlash != null ? _pendingUartFlash.Status : (byte)0;
-                            byte[] fullPayload = BuildChunkPayload(0xDA, 0xDB, (ushort)(pkt > 0 ? pkt - 1 : 0), (ushort)tot, addr, (ushort)data.Length, stat, data);
-                            RecordReconstructedUartFrameLocked(fullPayload, now, _uartLastRssi, _uartLastSnr);
-                            recorded = true;
+                            bool isDupOfExact = false;
+                            if (alreadyCapturedByExactAx25 && _rawAx25.Count > 0)
+                            {
+                                var lastAx = _rawAx25[_rawAx25.Count - 1];
+                                if ((now - lastAx.TimestampUtc).TotalMilliseconds < 1500.0 &&
+                                    lastAx.PktNum == pkt && lastAx.FlashAddr == addr &&
+                                    lastAx.PayloadBytes != null && lastAx.PayloadBytes.Length >= 14 + data.Length)
+                                {
+                                    isDupOfExact = true;
+                                }
+                            }
+                            if (!isDupOfExact)
+                            {
+                                byte[] fullPayload = BuildChunkPayload(0xDA, 0xDB, (ushort)(pkt > 0 ? pkt - 1 : 0), (ushort)tot, addr, (ushort)data.Length, stat, data);
+                                RecordReconstructedUartFrameLocked(fullPayload, now, _uartLastRssi, _uartLastSnr);
+                                recorded = true;
+                            }
                         }
                     }
                     _pendingUartFlash = null;
@@ -4057,6 +4092,13 @@ namespace OpenBirdsOperation
             {
                 if (c.RawBytes == null || c.RawBytes.Length == 0 || IsAllZeroOrAllFf(c.RawBytes)) continue;
                 int idx = (c.Offset > 0 && c.Offset % 128 == 0) ? (int)(c.Offset / 128) : (c.PktNum > 0 ? c.PktNum - 1 : 0);
+                // Never overwrite an existing Chunk 0 that contains JPEG SOI (FF D8) with a non-SOI chunk
+                if (idx == 0 && dict.TryGetValue(0, out byte[] existing0) &&
+                    existing0.Length >= 2 && existing0[0] == 0xFF && existing0[1] == 0xD8 &&
+                    !(c.RawBytes.Length >= 2 && c.RawBytes[0] == 0xFF && c.RawBytes[1] == 0xD8))
+                {
+                    continue;
+                }
                 dict[idx] = c.RawBytes;
             }
             if (dict.Count == 0) return null;

@@ -574,8 +574,8 @@ namespace OpenBirdsOperation
                     {
                         ulong addr = ulong.Parse(mAddr.Groups[1].Value);
                         ulong baseAddr = 0;
-                        if (addr >= 0x05800000UL && addr < 0x06800000UL) baseAddr = 0x05800000UL;
-                        else if (addr >= 0x04800000UL && addr < 0x05800000UL) baseAddr = 0x04800000UL;
+                        if (addr >= 0x05600000UL && addr < 0x06400000UL) baseAddr = 0x05600000UL;
+                        else if (addr >= 0x04800000UL && addr < 0x05600000UL) baseAddr = 0x04800000UL;
                         if (baseAddr > 0 && ((addr - baseAddr) % 128UL) == 0UL)
                         {
                             idx = (int)((addr - baseAddr) / 128UL);
@@ -892,17 +892,101 @@ namespace OpenBirdsOperation
             }
         }
 
-        private static List<CameraChunkRecord> ParseCameraChunkRecords(string rawText)
+        private static List<CameraChunkRecord> ParseCameraChunkRecords(string rawText, out bool isNir)
         {
             var list = new List<CameraChunkRecord>();
+            isNir = false;
             if (string.IsNullOrWhiteSpace(rawText)) return list;
 
             DateTime now = DateTime.UtcNow;
             var lines = rawText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             int prevPkt = 0;
 
+            // Pending state for {"type":"FLASH",...} followed by [FLASH-HEX] ...
+            int pendingFlashPkt = 0;
+            int pendingFlashTot = 0;
+            ulong pendingFlashAddr = 0;
+            bool hasPendingFlash = false;
+
+            Action<int, int, uint, ulong, int, byte[]> addChunk = (pkt, tot, off, flashAddr, dlen, cBytes) =>
+            {
+                if (cBytes == null || cBytes.Length == 0 || IsAllZeroOrAllFf(cBytes)) return;
+                int lostBefore = (prevPkt > 0 && pkt > prevPkt + 1) ? (pkt - prevPkt - 1) : (prevPkt == 0 && pkt > 1 ? pkt - 1 : 0);
+                string lossStat = lostBefore > 0 ? $"LOST {lostBefore} PKT(S)" : (pkt == prevPkt ? "DUPLICATE" : "OK");
+                prevPkt = pkt;
+
+                bool soi = false, eoi = false;
+                for (int k = 0; k < cBytes.Length - 1; k++)
+                {
+                    if (cBytes[k] == 0xFF && cBytes[k + 1] == 0xD8) soi = true;
+                    if (cBytes[k] == 0xFF && cBytes[k + 1] == 0xD9) eoi = true;
+                }
+
+                list.Add(new CameraChunkRecord
+                {
+                    Index = list.Count + 1,
+                    TimestampUtc = now,
+                    ElapsedSec = list.Count,
+                    PktNum = pkt,
+                    TotalPkts = tot,
+                    Offset = off,
+                    FlashAddr = flashAddr,
+                    DataLen = dlen > 0 ? dlen : cBytes.Length,
+                    HasSoi = soi,
+                    HasEoi = eoi,
+                    LostBefore = lostBefore,
+                    LossStatus = lossStat,
+                    RawHex = GsExcelLogger.BytesToSpacedHex(cBytes, 0, cBytes.Length),
+                    RawBytes = cBytes
+                });
+            };
+
             foreach (var line in lines)
             {
+                // 1. {"type":"FLASH",...} header followed by [FLASH-HEX]
+                if (line.IndexOf("\"FLASH\"", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Match mPkt = Regex.Match(line, "\"pkt\"\\s*:\\s*(\\d+)");
+                    Match mTot = Regex.Match(line, "\"total\"\\s*:\\s*(\\d+)");
+                    Match mAddr = Regex.Match(line, "\"addr\"\\s*:\\s*(\\d+)");
+                    pendingFlashPkt = mPkt.Success ? int.Parse(mPkt.Groups[1].Value) : (list.Count + 1);
+                    pendingFlashTot = mTot.Success ? int.Parse(mTot.Groups[1].Value) : 0;
+                    pendingFlashAddr = mAddr.Success ? ulong.Parse(mAddr.Groups[1].Value) : 0;
+                    if (pendingFlashAddr >= 0x05600000UL && pendingFlashAddr < 0x06400000UL) isNir = true;
+                    hasPendingFlash = true;
+                    continue;
+                }
+
+                if (line.IndexOf("[FLASH-HEX]", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    int tagIdx = line.IndexOf("[FLASH-HEX]", StringComparison.OrdinalIgnoreCase);
+                    string hexOnly = Regex.Replace(line.Substring(tagIdx + "[FLASH-HEX]".Length), @"[^0-9a-fA-F]", "");
+                    if (hexOnly.Length >= 4 && hexOnly.Length % 2 == 0)
+                    {
+                        byte[] cBytes = new byte[hexOnly.Length / 2];
+                        for (int b = 0; b < cBytes.Length; b++)
+                            cBytes[b] = Convert.ToByte(hexOnly.Substring(b * 2, 2), 16);
+
+                        int pkt = hasPendingFlash ? pendingFlashPkt : (list.Count + 1);
+                        int tot = hasPendingFlash ? pendingFlashTot : 0;
+                        ulong fAddr = hasPendingFlash ? pendingFlashAddr : 0;
+                        uint off = (uint)((pkt > 0 ? pkt - 1 : 0) * 128);
+                        if (fAddr >= 0x05600000UL && fAddr < 0x06400000UL)
+                        {
+                            isNir = true;
+                            off = (uint)(fAddr - 0x05600000UL);
+                        }
+                        else if (fAddr >= 0x04800000UL && fAddr < 0x05600000UL)
+                        {
+                            off = (uint)(fAddr - 0x04800000UL);
+                        }
+                        addChunk(pkt, tot, off, fAddr, cBytes.Length, cBytes);
+                    }
+                    hasPendingFlash = false;
+                    continue;
+                }
+
+                // 2. {"type":"CAMERA","pkt":1,...,"hex":"FFD8..."}
                 if (line.IndexOf("\"CAMERA\"", StringComparison.OrdinalIgnoreCase) >= 0 &&
                     line.IndexOf("\"hex\"", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
@@ -914,7 +998,6 @@ namespace OpenBirdsOperation
                     byte[] cBytes = new byte[hx.Length / 2];
                     for (int b = 0; b < cBytes.Length; b++)
                         cBytes[b] = Convert.ToByte(hx.Substring(b * 2, 2), 16);
-                    if (IsAllZeroOrAllFf(cBytes)) continue;
 
                     Match mPkt = Regex.Match(line, "\"pkt\"\\s*:\\s*(\\d+)");
                     Match mTot = Regex.Match(line, "\"total\"\\s*:\\s*(\\d+)");
@@ -925,36 +1008,29 @@ namespace OpenBirdsOperation
                     int tot = mTot.Success ? int.Parse(mTot.Groups[1].Value) : 0;
                     uint off = mOff.Success ? uint.Parse(mOff.Groups[1].Value) : (uint)((pkt > 0 ? pkt - 1 : 0) * 128);
                     int dlen = mLen.Success ? int.Parse(mLen.Groups[1].Value) : cBytes.Length;
-
-                    int lostBefore = (prevPkt > 0 && pkt > prevPkt + 1) ? (pkt - prevPkt - 1) : (prevPkt == 0 && pkt > 1 ? pkt - 1 : 0);
-                    string lossStat = lostBefore > 0 ? $"LOST {lostBefore} PKT(S)" : (pkt == prevPkt ? "DUPLICATE" : "OK");
-                    prevPkt = pkt;
-
-                    bool soi = false, eoi = false;
-                    for (int k = 0; k < cBytes.Length - 1; k++)
-                    {
-                        if (cBytes[k] == 0xFF && cBytes[k + 1] == 0xD8) soi = true;
-                        if (cBytes[k] == 0xFF && cBytes[k + 1] == 0xD9) eoi = true;
-                    }
-
-                    list.Add(new CameraChunkRecord
-                    {
-                        Index = list.Count + 1,
-                        TimestampUtc = now,
-                        ElapsedSec = list.Count,
-                        PktNum = pkt,
-                        TotalPkts = tot,
-                        Offset = off,
-                        DataLen = dlen,
-                        HasSoi = soi,
-                        HasEoi = eoi,
-                        LostBefore = lostBefore,
-                        LossStatus = lossStat,
-                        RawHex = GsExcelLogger.BytesToSpacedHex(cBytes, 0, cBytes.Length),
-                        RawBytes = cBytes
-                    });
+                    addChunk(pkt, tot, off, 0, dlen, cBytes);
                 }
             }
+
+            // 3. Fallback: if no JSON lines were present, slice the reassembled JPEG (FF D8 .. FF D9) into 128-byte chunks
+            //    so FF D8 is NEVER stripped by legacy saveToExcel()
+            if (list.Count == 0)
+            {
+                int cf, te;
+                byte[] img = ReassembleCameraChunksFromText(rawText, out cf, out te);
+                if (img != null && img.Length >= 4)
+                {
+                    int tot = (img.Length + 127) / 128;
+                    for (int off = 0, p = 1; off < img.Length; off += 128, p++)
+                    {
+                        int len = Math.Min(128, img.Length - off);
+                        byte[] chunk = new byte[len];
+                        Array.Copy(img, off, chunk, 0, len);
+                        addChunk(p, tot, (uint)off, 0, len, chunk);
+                    }
+                }
+            }
+
             return list;
         }
 
@@ -963,23 +1039,31 @@ namespace OpenBirdsOperation
             try
             {
                 string rawText = rTBox_cam_raw_data.Text;
-                savingCAMRootPath = operationMain.ResolveStorageDir("CAM_DETAILS");
+                bool isNir = false;
+                var liveChunks = ParseCameraChunkRecords(rawText, out isNir);
+                if (!isNir && formMain != null && formMain.sessionExcelLogger != null &&
+                    formMain.sessionExcelLogger.ActiveCameraPartitionBase == 0x05600000UL)
+                {
+                    isNir = true;
+                }
+
+                string camLabel = isNir ? "CAM_NIR" : "CAM_RGB";
+                ulong baseAddr = isNir ? 0x05600000UL : 0x04800000UL;
+                savingCAMRootPath = operationMain.ResolveStorageDir(Path.Combine("CAM_DETAILS", camLabel));
                 DateTime dt = DateTime.UtcNow;
                 string time = dt.ToString("yyyyMMdd_HHmmss");
-                string absolutePath = System.IO.Path.Combine(savingCAMRootPath, time + "_CAM_Data_Verification.xlsx");
+                string absolutePath = System.IO.Path.Combine(savingCAMRootPath, $"{time}_{camLabel}_Data_Verification.xlsx");
 
-                // 1. Modern JSON / live camera chunk format with packet-loss tracking
-                var liveChunks = ParseCameraChunkRecords(rawText);
                 if (liveChunks.Count > 0)
                 {
                     int cf, te;
                     byte[] img = ReassembleCameraChunksFromText(rawText, out cf, out te);
-                    var loss = GsExcelLogger.ComputeIndexedLossStats("CAMERA", liveChunks.Select(c => c.PktNum), liveChunks.Select(c => c.TotalPkts));
-                    GsExcelLogger.WriteCameraExcel(absolutePath, liveChunks, loss, img);
+                    var loss = GsExcelLogger.ComputeIndexedLossStats(camLabel, liveChunks.Select(c => c.PktNum), liveChunks.Select(c => c.TotalPkts));
+                    GsExcelLogger.WriteCameraExcel(absolutePath, liveChunks, loss, img, camLabel, baseAddr);
                     btn_get_image_data.Enabled = true;
 
                     DialogResult dr = MessageBox.Show(
-                        $"Camera Data saved to Excel:\n{absolutePath}\n\n" +
+                        $"{camLabel} Data saved to Excel:\n{absolutePath}\n\n" +
                         $"Chunks Received: {loss.ReceivedTotal} (Unique: {loss.UniqueReceived}/{loss.ExpectedTotal})\n" +
                         $"Packet Loss    : {loss.MissingCount} ({loss.LossPercent:F2}%)\n" +
                         $"Missing Chunks : {loss.MissingList}\n\n" +
@@ -994,7 +1078,7 @@ namespace OpenBirdsOperation
                     return;
                 }
 
-                // 2. Legacy AX.25 hex format fallback
+                // Legacy AX.25 hex format fallback (only if no camera chunks or JPEG found)
                 string rawCAMSRx = rawText.Replace(" ", "").Replace("\r", "").Replace("\t", "").Replace("\n", "").ToUpper();
                 string sequenceToExclude = "404040404040E0729C64A692406103F0";
                 string result = RemoveAndSeparateSequences(rawCAMSRx, sequenceToExclude);
