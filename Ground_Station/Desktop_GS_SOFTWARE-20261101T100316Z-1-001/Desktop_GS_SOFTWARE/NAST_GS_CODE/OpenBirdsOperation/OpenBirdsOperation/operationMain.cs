@@ -998,15 +998,16 @@ namespace OpenBirdsOperation
                 }
 
                 string morsePattern = isMorseRadioMode ? ConvertTextToMorse(Sending_command) : null;
-                if (isMorseRadioMode)
+                if (isMorseRadioMode && cwSoundEnabled)
                 {
                     string textToPlay = Sending_command;
                     Task.Run(() =>
                     {
                         try
                         {
+                            if (!cwSoundEnabled) return;
                             byte[] wav = BuildMorseWavBytes(textToPlay, 4);
-                            if (wav != null && wav.Length > 44) PlayWavBytes(wav);
+                            if (wav != null && wav.Length > 44 && cwSoundEnabled) PlayWavBytes(wav);
                         }
                         catch { }
                     });
@@ -4980,6 +4981,7 @@ namespace OpenBirdsOperation
                     {
                         string dump;
                         while (cwSoundQueue.TryDequeue(out dump)) { }
+                        StopActiveSound();
                     }
                 };
                 panelCwLive.Controls.Add(btnCwSoundToggle);
@@ -5848,6 +5850,25 @@ namespace OpenBirdsOperation
             }
         }
 
+        private static readonly object soundProcLock = new object();
+        private static Process activeSoundProc = null;
+
+        private static void StopActiveSound()
+        {
+            lock (soundProcLock)
+            {
+                if (activeSoundProc != null)
+                {
+                    try
+                    {
+                        if (!activeSoundProc.HasExited) activeSoundProc.Kill();
+                    }
+                    catch { }
+                    activeSoundProc = null;
+                }
+            }
+        }
+
         private static void PlayWavBytes(byte[] wav)
         {
             if (Environment.OSVersion.Platform == PlatformID.Unix)
@@ -5864,9 +5885,20 @@ namespace OpenBirdsOperation
                     {
                         if (proc != null)
                         {
-                            proc.StandardInput.BaseStream.Write(wav, 0, wav.Length);
-                            proc.StandardInput.Close();
-                            proc.WaitForExit(3000);
+                            lock (soundProcLock) { activeSoundProc = proc; }
+                            try
+                            {
+                                proc.StandardInput.BaseStream.Write(wav, 0, wav.Length);
+                                proc.StandardInput.Close();
+                                proc.WaitForExit(3000);
+                            }
+                            finally
+                            {
+                                lock (soundProcLock)
+                                {
+                                    if (ReferenceEquals(activeSoundProc, proc)) activeSoundProc = null;
+                                }
+                            }
                             return;
                         }
                     }
