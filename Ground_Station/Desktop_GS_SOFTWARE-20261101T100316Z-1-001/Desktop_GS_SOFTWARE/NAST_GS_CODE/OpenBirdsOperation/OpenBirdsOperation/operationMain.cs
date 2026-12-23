@@ -4973,6 +4973,7 @@ namespace OpenBirdsOperation
                 btnCwSoundToggle.Click += (s, e) =>
                 {
                     cwSoundEnabled = !cwSoundEnabled;
+                    s_soundEnabled = cwSoundEnabled;
                     btnCwSoundToggle.Text = cwSoundEnabled ? "Sound: ON" : "Sound: OFF";
                     btnCwSoundToggle.BackColor = cwSoundEnabled
                         ? Color.FromArgb(21, 128, 61)
@@ -5648,7 +5649,7 @@ namespace OpenBirdsOperation
                         else if (item == NackSoundToken) wav = BuildNackWavBytes(selectedNackSound);
                         else if (item == GmskSoundToken) wav = BuildGmskWavBytes(profile);
                         else wav = BuildMorseWavBytes(item, profile);
-                        if (wav != null && wav.Length > 44)
+                        if (cwSoundEnabled && wav != null && wav.Length > 44)
                         {
                             PlayWavBytes(wav);
                         }
@@ -5850,6 +5851,7 @@ namespace OpenBirdsOperation
             }
         }
 
+        private static volatile bool s_soundEnabled = true;
         private static readonly object soundProcLock = new object();
         private static Process activeSoundProc = null;
 
@@ -5871,6 +5873,7 @@ namespace OpenBirdsOperation
 
         private static void PlayWavBytes(byte[] wav)
         {
+            if (!s_soundEnabled || wav == null || wav.Length <= 44) return;
             if (Environment.OSVersion.Platform == PlatformID.Unix)
             {
                 try
@@ -5905,6 +5908,7 @@ namespace OpenBirdsOperation
                 }
                 catch { }
             }
+            if (!s_soundEnabled) return;
             using (var ms = new MemoryStream(wav))
             using (var sp = new SoundPlayer(ms))
             {
