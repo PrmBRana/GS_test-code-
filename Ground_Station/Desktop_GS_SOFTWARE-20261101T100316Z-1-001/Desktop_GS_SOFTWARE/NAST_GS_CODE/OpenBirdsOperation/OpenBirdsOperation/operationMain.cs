@@ -1094,6 +1094,16 @@ namespace OpenBirdsOperation
                 return;
             }
 
+            // Compare ADCS/EPDM opcode against satellite OBC_main accepted opcodes (CC 5E BD, not CC 5E D0)
+            if ((cmdBytes[1] == "03" || cmdBytes[1] == "06" || cmdBytes[1] == "05" || cmdBytes[1] == "07" || cmdBytes[1] == "08") &&
+                cmdBytes[2] == "CC" && cmdBytes[3] == "5E" && cmdBytes[4] == "D0")
+            {
+                cmdBytes[4] = "BD";
+                Sending_command = string.Join(" ", cmdBytes);
+                if (Command_HEX != null) Command_HEX.Text = Sending_command;
+                if (RxDataTextBox != null) RxDataTextBox.AppendText($"[CMD AUTO-FIX] Corrected opcode CC 5E D0 -> CC 5E BD: {Sending_command}\n");
+            }
+
             if ((cmdBytes[1] == "03" || cmdBytes[1] == "05" || cmdBytes[1] == "06" ||
                  cmdBytes[1] == "07" || cmdBytes[1] == "08" ||
                  ((cmdBytes[1] == "04" || cmdBytes[1] == "09" || cmdBytes[1] == "0A") &&
