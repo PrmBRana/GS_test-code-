@@ -5006,12 +5006,21 @@ namespace OpenBirdsOperation
                     "High Ping (900Hz)",
                     "Radio Bell",
                     "CW Only",
-                    "GMSK Only"
+                    "GMSK Only",
+                    "Silent"
                 });
                 cmbSoundProfile.SelectedIndex = 0;
                 cmbSoundProfile.SelectedIndexChanged += (s, e) =>
                 {
                     selectedSoundProfile = cmbSoundProfile.SelectedIndex;
+                    s_soundSilent = (selectedSoundProfile == 6);
+                    if (s_soundSilent)
+                    {
+                        string dump;
+                        while (cwSoundQueue.TryDequeue(out dump)) { }
+                        StopActiveSound();
+                        return;
+                    }
                     if (!cwSoundEnabled) return;
                     if (selectedSoundProfile == 4) EnqueueCwMorseSound("E");
                     else EnqueueGmskPacketSound(true);
@@ -5583,7 +5592,7 @@ namespace OpenBirdsOperation
 
         private void EnqueueCwMorseSound(string text)
         {
-            if (!cwSoundEnabled || selectedSoundProfile == 5 || string.IsNullOrEmpty(text)) return;
+            if (!cwSoundEnabled || selectedSoundProfile == 5 || selectedSoundProfile == 6 || string.IsNullOrEmpty(text)) return;
             EnsureSoundWorkerStarted();
             if (cwSoundQueue.Count < 64)
             {
@@ -5594,7 +5603,7 @@ namespace OpenBirdsOperation
 
         private void EnqueueGmskPacketSound(bool forcePreview = false)
         {
-            if (!cwSoundEnabled || selectedSoundProfile == 4) return;
+            if (!cwSoundEnabled || selectedSoundProfile == 4 || selectedSoundProfile == 6) return;
             DateTime now = DateTime.UtcNow;
             if (!forcePreview && (now - lastGmskSoundUtc).TotalMilliseconds < 150) return;
             lastGmskSoundUtc = now;
@@ -5608,7 +5617,7 @@ namespace OpenBirdsOperation
 
         private void EnqueueAckSound(bool forcePreview = false)
         {
-            if (!cwSoundEnabled || selectedSoundProfile == 4 || selectedAckSound == 4) return;
+            if (!cwSoundEnabled || selectedSoundProfile == 4 || selectedSoundProfile == 6 || selectedAckSound == 4) return;
             DateTime now = DateTime.UtcNow;
             if (!forcePreview && (now - lastAckSoundUtc).TotalMilliseconds < 150) return;
             lastAckSoundUtc = now;
@@ -5622,7 +5631,7 @@ namespace OpenBirdsOperation
 
         private void EnqueueNackSound(bool forcePreview = false)
         {
-            if (!cwSoundEnabled || selectedSoundProfile == 4 || selectedNackSound == 4) return;
+            if (!cwSoundEnabled || selectedSoundProfile == 4 || selectedSoundProfile == 6 || selectedNackSound == 4) return;
             DateTime now = DateTime.UtcNow;
             if (!forcePreview && (now - lastNackSoundUtc).TotalMilliseconds < 150) return;
             lastNackSoundUtc = now;
@@ -5852,6 +5861,7 @@ namespace OpenBirdsOperation
         }
 
         private static volatile bool s_soundEnabled = true;
+        private static volatile bool s_soundSilent = false;
         private static readonly object soundProcLock = new object();
         private static Process activeSoundProc = null;
 
@@ -5873,7 +5883,7 @@ namespace OpenBirdsOperation
 
         private static void PlayWavBytes(byte[] wav)
         {
-            if (!s_soundEnabled || wav == null || wav.Length <= 44) return;
+            if (!s_soundEnabled || s_soundSilent || wav == null || wav.Length <= 44) return;
             if (Environment.OSVersion.Platform == PlatformID.Unix)
             {
                 try
@@ -5908,7 +5918,7 @@ namespace OpenBirdsOperation
                 }
                 catch { }
             }
-            if (!s_soundEnabled) return;
+            if (!s_soundEnabled || s_soundSilent) return;
             using (var ms = new MemoryStream(wav))
             using (var sp = new SoundPlayer(ms))
             {
