@@ -144,6 +144,16 @@ namespace OpenBirdsOperation
         private Thread cwSoundThread = null;
         private DateTime lastCwCharSoundUtc = DateTime.MinValue;
 
+        private readonly ConcurrentQueue<string> uiRxTextQueue = new ConcurrentQueue<string>();
+        private readonly ConcurrentQueue<string> uiCwChunkQueue = new ConcurrentQueue<string>();
+        private readonly ConcurrentQueue<string> gsFileLogQueue = new ConcurrentQueue<string>();
+        private readonly AutoResetEvent gsFileLogSignal = new AutoResetEvent(false);
+        private Thread gsFileLogThread = null;
+        private System.Windows.Forms.Timer uiRxFlushTimer = null;
+        private volatile bool saveReceiveButtonPending = false;
+        private const int MaxRxConsoleChars = 120000;
+        private const int TrimRxConsoleChars = 80000;
+
         private const uint PacketByteStride = 128u; // 0x80 bytes per flash/camera packet
 
         private static readonly Tuple<string, uint, uint>[] AddressPresets = new Tuple<string, uint, uint>[]
@@ -580,6 +590,13 @@ namespace OpenBirdsOperation
             commandList.Show();
 
             updateSavingPath();
+
+            gsFileLogThread = new Thread(GsFileLogWorker) { IsBackground = true, Name = "GsFileLogWorker" };
+            gsFileLogThread.Start();
+
+            uiRxFlushTimer = new System.Windows.Forms.Timer { Interval = 60 };
+            uiRxFlushTimer.Tick += UiRxFlushTimer_Tick;
+            uiRxFlushTimer.Start();
 
         }
         private static List<string> GetAvailableSerialPorts()
@@ -1593,7 +1610,7 @@ namespace OpenBirdsOperation
 
                 if (selectedTle == null)
                 {
-                    this.Invoke(UTVD, 0, azHomeValue, elHomeValue);
+                    if (this.IsHandleCreated && !this.IsDisposed) this.BeginInvoke(UTVD, 0, azHomeValue, elHomeValue);
                     return;
                 }
 
@@ -1621,7 +1638,7 @@ namespace OpenBirdsOperation
                     {
                         plutoSdrLink.SetDopplerOffsets(-freqAddjustValue, freqAddjustValue);
                     }
-                    this.Invoke(UTVD, correctedFreqency, azHomeValue, elHomeValue);
+                    if (this.IsHandleCreated && !this.IsDisposed) this.BeginInvoke(UTVD, correctedFreqency, azHomeValue, elHomeValue);
                     return;
                 }
 
@@ -1673,7 +1690,7 @@ namespace OpenBirdsOperation
                     plutoSdrLink.SetDopplerOffsets(txDopplerHz, rxDopplerHz);
                 }
 
-                this.Invoke(UTVD, correctedFreqency, spherical.y, spherical.z);
+                if (this.IsHandleCreated && !this.IsDisposed) this.BeginInvoke(UTVD, correctedFreqency, spherical.y, spherical.z);
             }
             catch { }
         }
@@ -2283,8 +2300,7 @@ namespace OpenBirdsOperation
 
             if (TELEMETRY_FLAG == true && DIGIPEATER_FLAG == false)
             {
-                AddRxDataDelegate add = new AddRxDataDelegate(AddRxData);
-                updateSaveReceiveButton();
+                saveReceiveButtonPending = true;
 
                 // STM32WL55 GS (115200 baud) and Pluto+ SDR emit UTF-8 text/JSON lines;
                 // only treat as binary KISS when NOT in 115200 text console mode.
@@ -2333,28 +2349,17 @@ namespace OpenBirdsOperation
                     displayStr = sb.ToString();
                 }
 
-                if (this.RxDataTextBox.InvokeRequired)
+                if (uiRxTextQueue.Count < 2048)
                 {
-                    this.RxDataTextBox.BeginInvoke(add, displayStr);
-                }
-                else
-                {
-                    AddRxData(displayStr);
+                    uiRxTextQueue.Enqueue(displayStr);
                 }
 
                 try
                 {
                     string rawText = Encoding.UTF8.GetString(SerialGetData).Replace("\0", "");
-                    if (rawText.Length == 0) return;
-                    if (this.InvokeRequired)
+                    if (rawText.Length > 0 && uiCwChunkQueue.Count < 2048)
                     {
-                        this.BeginInvoke((MethodInvoker)delegate {
-                            FeedCwSerialChunk(rawText);
-                        });
-                    }
-                    else
-                    {
-                        FeedCwSerialChunk(rawText);
+                        uiCwChunkQueue.Enqueue(rawText);
                     }
                 }
                 catch { }
@@ -2448,10 +2453,12 @@ namespace OpenBirdsOperation
                         }
                     }
 
-                    digipeaterWindow.RichTextBox_DigipeaterForm.Invoke(add_dp, asciiString);
+                    if (digipeaterWindow != null && !digipeaterWindow.IsDisposed && digipeaterWindow.RichTextBox_DigipeaterForm != null && digipeaterWindow.RichTextBox_DigipeaterForm.IsHandleCreated)
+                    {
+                        digipeaterWindow.RichTextBox_DigipeaterForm.BeginInvoke(add_dp, asciiString + "\n\n");
+                    }
                     asciiString = string.Empty;
                     SerialGetData_DP = new byte[0];
-                    digipeaterWindow.RichTextBox_DigipeaterForm.Invoke(add_dp, "\n\n");
                 }
             }
         }
@@ -2464,16 +2471,17 @@ namespace OpenBirdsOperation
 
         private void updateSaveReceiveButton()
         {
-            // Check if invocation is required
+            if (SaveReceiveDataButton == null || SaveReceiveDataButton.IsDisposed) return;
             if (SaveReceiveDataButton.InvokeRequired)
             {
-                // Use Invoke to marshal the call to the UI thread
-                SaveReceiveDataButton.Invoke(new MethodInvoker(updateSaveReceiveButton));
+                if (SaveReceiveDataButton.IsHandleCreated)
+                {
+                    SaveReceiveDataButton.BeginInvoke(new MethodInvoker(updateSaveReceiveButton));
+                }
             }
-            else
+            else if (!SaveReceiveDataButton.Enabled)
             {
-                // Safe to update the control directly
-                SaveReceiveDataButton.Enabled = true; // Example action
+                SaveReceiveDataButton.Enabled = true;
             }
         }
 
@@ -2754,13 +2762,41 @@ namespace OpenBirdsOperation
                 }
                 if (sb.Length == 0) return;
 
-                lock (gsLogFileLock)
+                if (gsFileLogQueue.Count < 4096)
                 {
-                    string path = EnsureGsLogFilePath();
-                    File.AppendAllText(path, sb.ToString(), Encoding.UTF8);
+                    gsFileLogQueue.Enqueue(sb.ToString());
+                    gsFileLogSignal.Set();
                 }
             }
             catch { }
+        }
+
+        private void GsFileLogWorker()
+        {
+            while (true)
+            {
+                gsFileLogSignal.WaitOne(500);
+                if (gsFileLogQueue.IsEmpty) continue;
+                try
+                {
+                    var batch = new StringBuilder(4096);
+                    int count = 0;
+                    while (count < 256 && gsFileLogQueue.TryDequeue(out string entry))
+                    {
+                        batch.Append(entry);
+                        count++;
+                    }
+                    if (batch.Length > 0)
+                    {
+                        lock (gsLogFileLock)
+                        {
+                            string path = EnsureGsLogFilePath();
+                            File.AppendAllText(path, batch.ToString(), Encoding.UTF8);
+                        }
+                    }
+                }
+                catch { }
+            }
         }
 
         private static string PrefixConsoleLinesWithTimestamp(string data)
@@ -2786,11 +2822,67 @@ namespace OpenBirdsOperation
         private delegate void AddRxDataDelegate(string data);
         private void AddRxData(string data)
         {
+            if (string.IsNullOrEmpty(data)) return;
             AppendGsTimestampedLog("RX", data);
             string stamped = PrefixConsoleLinesWithTimestamp(data);
-            this.RxDataTextBox.AppendText(stamped);
+            if (this.RxDataTextBox != null && !this.RxDataTextBox.IsDisposed)
+            {
+                if (this.RxDataTextBox.TextLength > MaxRxConsoleChars)
+                {
+                    string existing = this.RxDataTextBox.Text;
+                    int cut = Math.Max(0, existing.Length - TrimRxConsoleChars);
+                    int nl = existing.IndexOf('\n', cut);
+                    if (nl >= 0 && nl + 1 < existing.Length) cut = nl + 1;
+                    this.RxDataTextBox.Text = existing.Substring(cut);
+                }
+                this.RxDataTextBox.AppendText(stamped);
+            }
             receivedPacketNumber += (data.Split('\n').Length - 1);
             RefreshRxCounterLabel();
+        }
+
+        private void UiRxFlushTimer_Tick(object sender, EventArgs e)
+        {
+            if (this.IsDisposed) return;
+
+            if (saveReceiveButtonPending)
+            {
+                saveReceiveButtonPending = false;
+                if (SaveReceiveDataButton != null && !SaveReceiveDataButton.IsDisposed && !SaveReceiveDataButton.Enabled)
+                {
+                    SaveReceiveDataButton.Enabled = true;
+                }
+            }
+
+            if (!uiRxTextQueue.IsEmpty)
+            {
+                var rxBatch = new StringBuilder(4096);
+                int n = 0;
+                while (n < 256 && uiRxTextQueue.TryDequeue(out string chunk))
+                {
+                    rxBatch.Append(chunk);
+                    n++;
+                }
+                if (rxBatch.Length > 0)
+                {
+                    AddRxData(rxBatch.ToString());
+                }
+            }
+
+            if (!uiCwChunkQueue.IsEmpty)
+            {
+                var cwBatch = new StringBuilder(4096);
+                int n = 0;
+                while (n < 256 && uiCwChunkQueue.TryDequeue(out string chunk))
+                {
+                    cwBatch.Append(chunk);
+                    n++;
+                }
+                if (cwBatch.Length > 0)
+                {
+                    try { FeedCwSerialChunk(cwBatch.ToString()); } catch { }
+                }
+            }
         }
 
 
