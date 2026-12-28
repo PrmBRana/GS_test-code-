@@ -4272,7 +4272,7 @@ namespace OpenBirdsOperation
                         string txt = m.Groups[1].Value.Trim();
                         if (inputDialogCW.IsCwBeaconComplete(txt))
                         {
-                            cwAccumMain = txt;
+                            cwAccumMain = "";
                             UpdateMainCwBanner("DECODED", null, txt, txt, Color.FromArgb(21, 128, 61));
                             if ((DateTime.UtcNow - lastCwCharSoundUtc).TotalSeconds > 2.0)
                             {
@@ -4285,6 +4285,7 @@ namespace OpenBirdsOperation
                             string liveTxt = !string.IsNullOrEmpty(cwAccumMain) ? cwAccumMain : txt;
                             string curLast = lblCwMainLast != null ? lblCwMainLast.Text : "—";
                             bool shouldSetLast = (curLast == "—" || string.IsNullOrEmpty(curLast) || curLast == "(waiting for Morse)");
+                            cwAccumMain = "";
                             UpdateMainCwBanner("RECEIVING", null, TailCw120(liveTxt), shouldSetLast ? txt : null, Color.FromArgb(180, 83, 9));
                         }
                     }
@@ -4296,7 +4297,16 @@ namespace OpenBirdsOperation
                     Match mRssi = Regex.Match(line, "\"rssi\"\\s*:\\s*(-?\\d+)");
                     bool on = mOn.Success && mOn.Groups[1].Value != "0";
                     int? rssi = mRssi.Success ? (int?)int.Parse(mRssi.Groups[1].Value) : null;
-                    UpdateMainCwBanner(on ? "CARRIER" : "IDLE", rssi, null, null, on ? Color.FromArgb(21, 128, 61) : Color.FromArgb(51, 65, 85));
+                    if (!on && !string.IsNullOrEmpty(cwAccumMain))
+                    {
+                        string last = inputDialogCW.IsCwBeaconComplete(cwAccumMain) ? cwAccumMain : null;
+                        cwAccumMain = "";
+                        UpdateMainCwBanner("IDLE", rssi, null, last, Color.FromArgb(51, 65, 85));
+                    }
+                    else
+                    {
+                        UpdateMainCwBanner(on ? "CARRIER" : "IDLE", rssi, null, null, on ? Color.FromArgb(21, 128, 61) : Color.FromArgb(51, 65, 85));
+                    }
                     return;
                 }
                 if (line.Contains("\"CWCAR\""))

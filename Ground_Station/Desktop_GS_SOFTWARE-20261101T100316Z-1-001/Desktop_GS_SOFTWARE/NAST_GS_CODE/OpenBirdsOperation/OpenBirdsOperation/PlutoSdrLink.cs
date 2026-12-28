@@ -324,10 +324,10 @@ namespace OpenBirdsOperation
             private const int TuneMinMs = 1200;    // >= 1200 ms -> tuning carrier
             private const int CharGapMs = 120;     // >= 120 ms -> end of char
             private const int WordGapMs = 300;     // >= 300 ms -> word space
-            private const int GlitchMs = 30;       // < 30 ms -> noise spike
+            private const int GlitchMs = 20;       // < 20 ms -> noise spike
             private const int LineIdleMs = 3500;   // flush line after 3.5 s silence
-            private const int MinSnrDb = 10;       // carrier threshold above noise floor
-            private const int DebounceSamples = 3; // 15 ms edge debounce
+            private const int MinSnrDb = 8;        // carrier threshold above noise floor
+            private const int DebounceSamples = 2; // 10 ms edge debounce (clean for 60 ms dit @ 20 WPM)
 
             private static readonly Dictionary<string, char> MorseTable = new Dictionary<string, char>
             {
@@ -341,7 +341,7 @@ namespace OpenBirdsOperation
                 { "-----", '0' }, { ".----", '1' }, { "..---", '2' }, { "...--", '3' },
                 { "....-", '4' }, { ".....", '5' }, { "-....", '6' }, { "--...", '7' },
                 { "---..", '8' }, { "----.", '9' },
-                { "-..-.", '/' }, { "-...-", '=' }, { ".-.-.-", '.' }, { "--..--", ',' }, { "..--..", '?' }
+                { "-..-.", '/' }, { "-...-", '=' }, { ".-.-.-", '.' }, { "--..--", ',' }, { "..--..", '?' }, { "-....-", '-' }
             };
 
             private readonly Action<string> emit;

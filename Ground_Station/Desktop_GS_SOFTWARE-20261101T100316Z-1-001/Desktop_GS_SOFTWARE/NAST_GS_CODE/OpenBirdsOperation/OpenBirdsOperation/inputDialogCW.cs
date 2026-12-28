@@ -13,6 +13,7 @@ namespace OpenBirdsOperation
     {
         private string cwAccum = "";
         private bool cwJustReceivedCwrx = false;
+        private bool cwReadyForNewBeacon = false;
 
         public event Action<string, Color, string, string, string> OnCwPanelUpdated;
 
@@ -185,6 +186,7 @@ namespace OpenBirdsOperation
                     if (m.Success)
                     {
                         cwJustReceivedCwrx = true;
+                        cwReadyForNewBeacon = true;
                         HandleDecodedOrPartialCwText(m.Groups[1].Value);
                     }
                     return;
@@ -203,6 +205,7 @@ namespace OpenBirdsOperation
                             lblLastText.Text = cwAccum;
                         }
                         cwJustReceivedCwrx = false;
+                        cwReadyForNewBeacon = true;
                     }
                     SetState(on ? "CARRIER" : "IDLE", on ? Color.FromArgb(21, 128, 61) : Color.FromArgb(51, 65, 85));
                     return;
@@ -216,6 +219,7 @@ namespace OpenBirdsOperation
                     }
                     cwAccum = "";
                     cwJustReceivedCwrx = false;
+                    cwReadyForNewBeacon = false;
                     if (mRssi.Success) SetRssi(int.Parse(mRssi.Groups[1].Value));
                     SetState("CARRIER", Color.FromArgb(21, 128, 61));
                     return;
@@ -226,6 +230,16 @@ namespace OpenBirdsOperation
                     if (mCh.Success)
                     {
                         string ch = mCh.Groups[1].Value;
+                        if (cwReadyForNewBeacon)
+                        {
+                            if (IsCwBeaconComplete(cwAccum))
+                            {
+                                lblLastText.Text = cwAccum;
+                            }
+                            cwAccum = "";
+                            cwReadyForNewBeacon = false;
+                            cwJustReceivedCwrx = false;
+                        }
                         string cur = cwAccum ?? "";
                         string curLive = lblLiveText.Text ?? "";
                         if (curLive.StartsWith("[") || curLive.StartsWith("(") || curLive.IndexOf("waiting", StringComparison.OrdinalIgnoreCase) >= 0)
