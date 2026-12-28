@@ -332,26 +332,25 @@ static void GS_CW_Event(CwEvt_t evt, char ch, const char *text,
             }
             while (*p == ' ') p++;
 
-            /* Try to find voltage / current / temperature tokens */
+            /* Try to find voltage / current / temperature tokens (unitless CW1: 5 floats, CW2: 3 currents + 2 flags) */
             float v1 = 0, v2 = 0, a1 = 0, a2 = 0, a3 = 0;
             float t1 = 0, t2 = 0, t3 = 0;
-            int tokens = sscanf(p,
-                "%fV %fV %fC %fC %fC",
-                &v1, &v2, &t1, &t2, &t3);
+            int tokens = (strchr(p, 'A') == NULL)
+                ? sscanf(p, "%f %f %f %f %f", &v1, &v2, &t1, &t2, &t3)
+                : 0;
             if (tokens == 5) {
                 uart2_printf(
                     "  [CW TLM-1] BatV=%.2fV SolV=%.2fV AntT=%.1fC BatT=%.1fC BPBT=%.1fC\r\n",
                     (double)v1, (double)v2, (double)t1, (double)t2, (double)t3);
             } else {
-                float wdt_f = 0;
                 tokens = sscanf(p,
-                    "%fA %fA %fA %f %f %f",
-                    &a1, &a2, &a3, &v1, &v2, &wdt_f);
+                    "%fA %fA %fA %f %f",
+                    &a1, &a2, &a3, &v1, &v2);
                 if (tokens >= 3) {
                     uart2_printf(
-                        "  [CW TLM-2] 3V3I=%.2fA SolI=%.2fA BatI=%.2fA F1=%d F2=%d WDT=%d\r\n",
+                        "  [CW TLM-2] 3V3I=%.2fA SolI=%.2fA BatI=%.2fA F1=%d F2=%d\r\n",
                         (double)a1, (double)a2, (double)a3,
-                        (int)v1, (int)v2, (tokens >= 6) ? (int)wdt_f : 0);
+                        (int)v1, (int)v2);
                 }
             }
         }

@@ -3323,13 +3323,23 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
         v_count = sum(1 for tok in tokens if 'V' in tok or 'v' in tok)
         c_count = sum(1 for tok in tokens if 'C' in tok or 'c' in tok)
         a_count = sum(1 for tok in tokens if 'A' in tok or 'a' in tok)
-        # CW1 has 2 voltages ('V') and 3 temperatures ('C') (e.g. 9NS2S2NEPAL 3.85V 4.20V 22.5C 24.0C 23.1C)
+        num_count = 0
+        for tok in tokens:
+            try:
+                float(tok)
+                num_count += 1
+            except ValueError:
+                pass
+        # Legacy CW1: 2 voltages ('V') and 3 temperatures ('C')
         if v_count >= 2 and c_count >= 3:
             return True
-        # CW2 has 3 currents ('A') and 3 status numbers (24hRst, AntFlg, WdtRst)
-        if a_count >= 3 and len(tokens) >= 7:
+        # New unitless CW1: 5 numbers (BatV SolV AntT BatT BPBT)
+        if a_count == 0 and num_count >= 5:
             return True
-        if len(tokens) >= 7 and any(call in clean for call in (SAT_CALLSIGN, "9NS2S2", "NEPAL")):
+        # CW2: callsign + 3 currents ('A') + 2 status flags (watch_dog_reset removed)
+        if a_count >= 3 and len(tokens) >= 6:
+            return True
+        if len(tokens) >= 6 and any(call in clean for call in (SAT_CALLSIGN, "9NS2S2", "NEPAL")):
             return True
         return False
 

@@ -25,9 +25,9 @@ extern "C" {
 
 /* ---- Tunables ------------------------------------------------------------ */
 #define CW_SAMPLE_MS           5U      /* RSSI sampling period                  */
-#define CW_UNIT_DEFAULT_MS     80U     /* 1 unit = dit = 80 ms (15 WPM)         */
-#define CW_DIT_MS              (CW_UNIT_DEFAULT_MS)          /*  80 ms nominal */
-#define CW_DAH_MS              (3U * CW_UNIT_DEFAULT_MS)     /* 240 ms nominal */
+#define CW_UNIT_DEFAULT_MS     60U     /* 1 unit = dit = 60 ms (20 WPM)         */
+#define CW_DIT_MS              (CW_UNIT_DEFAULT_MS)          /*  60 ms nominal */
+#define CW_DAH_MS              (3U * CW_UNIT_DEFAULT_MS)     /* 180 ms nominal */
 
 /* Classification thresholds (midpoints between nominal values) */
 #define CW_DAH_MIN_MS          (2U * CW_UNIT_DEFAULT_MS)     /* mark >= 160 -> dah     */
@@ -41,7 +41,7 @@ extern "C" {
 #define CW_NOISE_INIT_DBM      (-125)  /* initial noise floor estimate          */
 #define CW_LOST_HOLD_MS        2000U   /* carrier "lost" after 2.0 s: bridges 560 ms word gaps and 1.0 s inter-string delay */
 #define CW_DEBOUNCE_SAMPLES    3U      /* edge must persist 3 samples (15 ms)   */
-#define CW_GLITCH_MS           40U     /* pulses < 40 ms ignored as noise spikes */
+#define CW_GLITCH_MS           30U     /* pulses < 30 ms ignored as noise spikes */
 #define CW_LINE_IDLE_MS        6000U   /* flush line only after 6.0 s of complete silence (beacon ended) */
 #define CW_LINE_MAX            128U
 #define CW_SYM_MAX             8U

@@ -1330,6 +1330,7 @@ namespace OpenBirdsOperation
             var temps = new List<double>();
             var currents = new List<double>();
             var numbers = new List<int>();
+            var rawDecimals = new List<double>();
 
             foreach (var tok in tokens)
             {
@@ -1345,7 +1346,22 @@ namespace OpenBirdsOperation
                 if (int.TryParse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ni))
                 {
                     numbers.Add(ni);
+                    rawDecimals.Add(ni);
                 }
+                else if (TryParseDoubleInv(tok, out double rd))
+                {
+                    rawDecimals.Add(rd);
+                }
+            }
+
+            // Support new unitless CW1 format: 5 numbers (BatV SolV AntT BatT BPBT)
+            if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && rawDecimals.Count >= 5)
+            {
+                voltages.Add(rawDecimals[0]);
+                voltages.Add(rawDecimals[1]);
+                temps.Add(rawDecimals[2]);
+                temps.Add(rawDecimals[3]);
+                temps.Add(rawDecimals[4]);
             }
 
             if (voltages.Count >= 1) rec.BatV = voltages[0];

@@ -336,20 +336,27 @@ namespace OpenBirdsOperation
             string clean = txt.Trim();
             string[] tokens = clean.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
 
-            int vCount = 0, cCount = 0, aCount = 0;
+            int vCount = 0, cCount = 0, aCount = 0, numCount = 0;
             foreach (var tok in tokens)
             {
                 if (tok.IndexOf('V') >= 0 || tok.IndexOf('v') >= 0) vCount++;
                 if (tok.IndexOf('C') >= 0 || tok.IndexOf('c') >= 0) cCount++;
                 if (tok.IndexOf('A') >= 0 || tok.IndexOf('a') >= 0) aCount++;
+                if (double.TryParse(tok, System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture, out _))
+                {
+                    numCount++;
+                }
             }
 
-            // CW1: 2 voltages + 3 temperatures (e.g. 9NS2S2NEPAL 3.85V 4.20V 22.5C 24.0C 23.1C)
+            // Legacy CW1: 2 voltages ('V') + 3 temperatures ('C')
             if (vCount >= 2 && cCount >= 3) return true;
-            // CW2: callsign + 3 currents + 3 status numbers (24hRst, AntFlg, WdtRst)
-            if (aCount >= 3 && tokens.Length >= 7) return true;
+            // New CW1 (unitless): 5 numeric values (BatV SolV AntT BatT BPBT), e.g. "9N2SJ 4.15 4.37 10.6 13.6 0.0"
+            if (aCount == 0 && numCount >= 5) return true;
+            // CW2: callsign + 3 currents + 2 status flags (watch_dog_reset removed; also accepts legacy 3 numbers)
+            if (aCount >= 3 && tokens.Length >= 6) return true;
 
-            if (tokens.Length >= 7 && (clean.Contains("9N2SJ") || clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
+            if (tokens.Length >= 6 && (clean.Contains("9N2SJ") || clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
             return false;
         }
 
@@ -394,7 +401,16 @@ namespace OpenBirdsOperation
                 }
             }
 
-            // CW-1: Voltages and Temps
+            // CW-1: Voltages and Temps (supports both legacy V/C units and new unitless 5-number format)
+            if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && numbers.Count >= 5)
+            {
+                voltages.Add(numbers[0]);
+                voltages.Add(numbers[1]);
+                temps.Add(numbers[2]);
+                temps.Add(numbers[3]);
+                temps.Add(numbers[4]);
+            }
+
             if (voltages.Count >= 1) txtBatV.Text = voltages[0] + " V";
             if (voltages.Count >= 2) txtSolV.Text = voltages[1] + " V";
             if (voltages.Count >= 3) txtSolV.Text += $" (V3={voltages[2]})";
@@ -408,7 +424,7 @@ namespace OpenBirdsOperation
             if (currents.Count >= 2) txtSolI.Text = currents[1] + " A";
             if (currents.Count >= 3) txtBatI.Text = currents[2] + " A";
 
-            // Status numbers (flags + WDT reset counter)
+            // Status numbers (Flag1 = 24h reset, Flag2 = Ant deploy; WDT reset removed in new CW2)
             if (currents.Count >= 2 && numbers.Count >= 1)
             {
                 txtFlag1.Text = numbers[0];
@@ -419,17 +435,8 @@ namespace OpenBirdsOperation
                 }
                 else if (numbers.Count == 2)
                 {
-                    // Handle merged AntFlg + WdtRst (e.g. "144" -> AntFlg="1", WdtRst="44")
-                    string n1 = numbers[1];
-                    if (n1.Length >= 2 && (n1[0] == '0' || n1[0] == '1'))
-                    {
-                        txtFlag2.Text = n1.Substring(0, 1);
-                        txtWdtRst.Text = n1.Substring(1);
-                    }
-                    else
-                    {
-                        txtFlag2.Text = n1;
-                    }
+                    txtFlag2.Text = numbers[1];
+                    txtWdtRst.Text = "--";
                 }
             }
 

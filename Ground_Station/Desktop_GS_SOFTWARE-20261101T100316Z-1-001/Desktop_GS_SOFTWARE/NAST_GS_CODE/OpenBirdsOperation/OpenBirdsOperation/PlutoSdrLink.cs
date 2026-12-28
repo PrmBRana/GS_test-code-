@@ -319,13 +319,13 @@ namespace OpenBirdsOperation
 
         public class CwMorseDecoder
         {
-            private const int UnitMs = 80;         // 15 WPM (dit = 80 ms, dah = 240 ms)
-            private const int DahMinMs = 160;      // >= 160 ms -> dah
+            private const int UnitMs = 60;         // 20 WPM (dit = 60 ms, dah = 180 ms)
+            private const int DahMinMs = 120;      // >= 120 ms -> dah
             private const int TuneMinMs = 1200;    // >= 1200 ms -> tuning carrier
-            private const int CharGapMs = 160;     // >= 160 ms -> end of char
-            private const int WordGapMs = 400;     // >= 400 ms -> word space
-            private const int GlitchMs = 40;       // < 40 ms -> noise spike
-            private const int LineIdleMs = 4500;   // flush line after 4.5 s silence
+            private const int CharGapMs = 120;     // >= 120 ms -> end of char
+            private const int WordGapMs = 300;     // >= 300 ms -> word space
+            private const int GlitchMs = 30;       // < 30 ms -> noise spike
+            private const int LineIdleMs = 3500;   // flush line after 3.5 s silence
             private const int MinSnrDb = 10;       // carrier threshold above noise floor
             private const int DebounceSamples = 3; // 15 ms edge debounce
 
