@@ -351,9 +351,9 @@ namespace OpenBirdsOperation
 
             // Legacy CW1: 2 voltages ('V') + 3 temperatures ('C')
             if (vCount >= 2 && cCount >= 3) return true;
-            // New CW1 (unitless): 5 numeric values (BatV SolV AntT BatT BPBT), e.g. "9N2SJ 4.15 4.37 10.6 13.6 0.0"
-            if (aCount == 0 && numCount >= 5) return true;
-            // CW2: callsign + 3 currents + 2 status flags (watch_dog_reset removed; also accepts legacy 3 numbers)
+            // New unitless CW1 (5 decimals) or unitless CW2 (3 decimals + 2 int flags)
+            if (numCount >= 5) return true;
+            // Legacy CW2: callsign + 3 currents ('A') + 2 status flags
             if (aCount >= 3 && tokens.Length >= 6) return true;
 
             if (tokens.Length >= 6 && (clean.Contains("9N2SJ") || clean.Contains("9NS2S2") || clean.Contains("NEPAL") || clean.Contains("S2S"))) return true;
@@ -401,14 +401,31 @@ namespace OpenBirdsOperation
                 }
             }
 
-            // CW-1: Voltages and Temps (supports both legacy V/C units and new unitless 5-number format)
+            // Unitless CW1 vs CW2 classification:
+            //   CW1: 5 decimal values (BatV SolV AntT BatT BPBT) -> last 2 tokens have '.'
+            //   CW2: 3 decimal currents + 2 integer flags (I3V3 SolI BatI F1 F2) -> last 2 tokens have no '.'
             if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && numbers.Count >= 5)
             {
-                voltages.Add(numbers[0]);
-                voltages.Add(numbers[1]);
-                temps.Add(numbers[2]);
-                temps.Add(numbers[3]);
-                temps.Add(numbers[4]);
+                bool isUnitlessCw2 = !numbers[3].Contains(".") && !numbers[4].Contains(".");
+                if (isUnitlessCw2)
+                {
+                    currents.Add(numbers[0]);
+                    currents.Add(numbers[1]);
+                    currents.Add(numbers[2]);
+                    string f1 = numbers[3];
+                    string f2 = numbers[4];
+                    numbers.Clear();
+                    numbers.Add(f1);
+                    numbers.Add(f2);
+                }
+                else
+                {
+                    voltages.Add(numbers[0]);
+                    voltages.Add(numbers[1]);
+                    temps.Add(numbers[2]);
+                    temps.Add(numbers[3]);
+                    temps.Add(numbers[4]);
+                }
             }
 
             if (voltages.Count >= 1) txtBatV.Text = voltages[0] + " V";

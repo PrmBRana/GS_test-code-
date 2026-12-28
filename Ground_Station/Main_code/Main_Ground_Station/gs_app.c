@@ -332,25 +332,19 @@ static void GS_CW_Event(CwEvt_t evt, char ch, const char *text,
             }
             while (*p == ' ') p++;
 
-            /* Try to find voltage / current / temperature tokens (unitless CW1: 5 floats, CW2: 3 currents + 2 flags) */
-            float v1 = 0, v2 = 0, a1 = 0, a2 = 0, a3 = 0;
-            float t1 = 0, t2 = 0, t3 = 0;
-            int tokens = (strchr(p, 'A') == NULL)
-                ? sscanf(p, "%f %f %f %f %f", &v1, &v2, &t1, &t2, &t3)
-                : 0;
-            if (tokens == 5) {
-                uart2_printf(
-                    "  [CW TLM-1] BatV=%.2fV SolV=%.2fV AntT=%.1fC BatT=%.1fC BPBT=%.1fC\r\n",
-                    (double)v1, (double)v2, (double)t1, (double)t2, (double)t3);
-            } else {
-                tokens = sscanf(p,
-                    "%fA %fA %fA %f %f",
-                    &a1, &a2, &a3, &v1, &v2);
-                if (tokens >= 3) {
+            /* Unitless CW1 (5 floats, ends in decimal temps) vs unitless CW2 (3 floats + 2 int flags) */
+            float f0 = 0, f1 = 0, f2 = 0, f3 = 0, f4 = 0;
+            char s3[12] = {0}, s4[12] = {0};
+            if (sscanf(p, "%f %f %f %11s %11s", &f0, &f1, &f2, s3, s4) == 5) {
+                if (strchr(s3, '.') != NULL || strchr(s4, '.') != NULL) {
+                    sscanf(p, "%f %f %f %f %f", &f0, &f1, &f2, &f3, &f4);
                     uart2_printf(
-                        "  [CW TLM-2] 3V3I=%.2fA SolI=%.2fA BatI=%.2fA F1=%d F2=%d\r\n",
-                        (double)a1, (double)a2, (double)a3,
-                        (int)v1, (int)v2);
+                        "  [CW TLM-1] BatV=%.2fV SolV=%.2fV AntT=%.1fC BatT=%.1fC BPBT=%.1fC\r\n",
+                        (double)f0, (double)f1, (double)f2, (double)f3, (double)f4);
+                } else {
+                    uart2_printf(
+                        "  [CW TLM-2] 3V3I=%.2fA SolI=%.2fA BatI=%.2fA F1=%s F2=%s\r\n",
+                        (double)f0, (double)f1, (double)f2, s3, s4);
                 }
             }
         }

@@ -1331,6 +1331,7 @@ namespace OpenBirdsOperation
             var currents = new List<double>();
             var numbers = new List<int>();
             var rawDecimals = new List<double>();
+            var rawTokens = new List<string>();
 
             foreach (var tok in tokens)
             {
@@ -1347,21 +1348,36 @@ namespace OpenBirdsOperation
                 {
                     numbers.Add(ni);
                     rawDecimals.Add(ni);
+                    rawTokens.Add(tok);
                 }
                 else if (TryParseDoubleInv(tok, out double rd))
                 {
                     rawDecimals.Add(rd);
+                    rawTokens.Add(tok);
                 }
             }
 
-            // Support new unitless CW1 format: 5 numbers (BatV SolV AntT BatT BPBT)
+            // Support unitless CW1 (5 decimals) and unitless CW2 (3 decimals + 2 integer flags)
             if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && rawDecimals.Count >= 5)
             {
-                voltages.Add(rawDecimals[0]);
-                voltages.Add(rawDecimals[1]);
-                temps.Add(rawDecimals[2]);
-                temps.Add(rawDecimals[3]);
-                temps.Add(rawDecimals[4]);
+                bool isUnitlessCw2 = !rawTokens[3].Contains(".") && !rawTokens[4].Contains(".");
+                if (isUnitlessCw2)
+                {
+                    currents.Add(rawDecimals[0]);
+                    currents.Add(rawDecimals[1]);
+                    currents.Add(rawDecimals[2]);
+                    numbers.Clear();
+                    if (int.TryParse(rawTokens[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f1)) numbers.Add(f1);
+                    if (int.TryParse(rawTokens[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f2)) numbers.Add(f2);
+                }
+                else
+                {
+                    voltages.Add(rawDecimals[0]);
+                    voltages.Add(rawDecimals[1]);
+                    temps.Add(rawDecimals[2]);
+                    temps.Add(rawDecimals[3]);
+                    temps.Add(rawDecimals[4]);
+                }
             }
 
             if (voltages.Count >= 1) rec.BatV = voltages[0];

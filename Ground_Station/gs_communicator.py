@@ -3333,10 +3333,10 @@ def run_gui(default_port=None, baudrate=115200, pa="HP"):
         # Legacy CW1: 2 voltages ('V') and 3 temperatures ('C')
         if v_count >= 2 and c_count >= 3:
             return True
-        # New unitless CW1: 5 numbers (BatV SolV AntT BatT BPBT)
-        if a_count == 0 and num_count >= 5:
+        # New unitless CW1 (5 decimals) or unitless CW2 (3 decimals + 2 int flags)
+        if num_count >= 5:
             return True
-        # CW2: callsign + 3 currents ('A') + 2 status flags (watch_dog_reset removed)
+        # Legacy CW2: callsign + 3 currents ('A') + 2 status flags
         if a_count >= 3 and len(tokens) >= 6:
             return True
         if len(tokens) >= 6 and any(call in clean for call in (SAT_CALLSIGN, "9NS2S2", "NEPAL")):
