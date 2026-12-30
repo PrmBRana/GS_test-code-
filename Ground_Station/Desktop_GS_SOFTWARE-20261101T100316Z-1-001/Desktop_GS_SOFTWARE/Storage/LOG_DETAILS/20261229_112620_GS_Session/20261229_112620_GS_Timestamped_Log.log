@@ -1,0 +1,16 @@
+﻿[2026-12-29 16:57:26.383] [LINK] Connected TNC serial port /dev/ttyUSB0 @ 115200 bd
+[2026-12-29 16:57:37.102] [SWITCH] Connected RF Switch UART /dev/ttyUSB0 @ 115200 bd
+[2026-12-29 16:57:38.098] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB0
+[2026-12-29 16:57:38.840] [SWITCH] Sent RX MODE command (0xA2) to /dev/ttyUSB0
+[2026-12-29 17:09:34.292] [SWITCH] Connected RF Switch UART /dev/ttyUSB1 @ 115200 bd
+[2026-12-29 17:09:35.360] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB1
+[2026-12-29 17:09:35.976] [SWITCH] Sent RX MODE command (0xA2) to /dev/ttyUSB1
+[2026-12-29 17:10:47.361] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB1
+[2026-12-29 17:10:48.814] [SWITCH] Sent RX MODE command (0xA2) to /dev/ttyUSB1
+[2026-12-29 17:10:49.562] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB1
+[2026-12-29 17:10:50.224] [SWITCH] Sent RX MODE command (0xA2) to /dev/ttyUSB1
+[2026-12-29 17:10:50.816] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB1
+[2026-12-29 17:10:51.412] [SWITCH] Sent RX MODE command (0xA2) to /dev/ttyUSB1
+[2026-12-29 17:10:54.918] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB1
+[2026-12-29 17:11:00.500] [SWITCH] Sent TX MODE command (0xA1) to /dev/ttyUSB1
+[2026-12-29 17:11:01.718] [SWITCH] Sent RX MODE command (0xA2) to /dev/ttyUSB1

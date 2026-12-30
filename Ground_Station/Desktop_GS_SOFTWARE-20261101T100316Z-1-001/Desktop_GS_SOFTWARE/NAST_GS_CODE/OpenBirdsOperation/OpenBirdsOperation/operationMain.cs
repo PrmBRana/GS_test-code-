@@ -211,6 +211,7 @@ namespace OpenBirdsOperation
         private SerialPort TncPort = new SerialPort();
         private SerialPort RadioPort = new SerialPort();
         private SerialPort RotatorPort = new SerialPort();
+        private SerialPort SwitchPort = new SerialPort();
 
         private bool TncPortConnected = false;
         private PlutoSdrLink plutoSdrLink = null;
@@ -219,7 +220,22 @@ namespace OpenBirdsOperation
         private bool audioListenerConnected = false;
         private bool RadioPortConnected = false;
         private bool RotatorPortConnected = false;
+        private bool SwitchPortConnected = false;
         private bool ReceivedDataKissFrameFlag = false;
+
+        // RF Switch / Relay Controller top-bar UI (STM32 USART1: 0xA1 = TX, 0xA2 = RX)
+        private const byte CMD_GS_SWITCH_TX = 0xA1;
+        private const byte CMD_GS_SWITCH_RX = 0xA2;
+        private Panel panelSwitchControl;
+        private Label lblSwitchTitle;
+        private ComboBox cmbSwitchPort;
+        private Button btnSwitchRefresh;
+        private ComboBox cmbSwitchBaud;
+        private Button btnSwitchConnect;
+        private Button btnSwitchTx;
+        private Button btnSwitchRx;
+        private Label lblSwitchStatus;
+        private string currentSwitchMode = "RX";
 
         int receivedPacketNumber = 0;
         private int pingSentCount = 0;
@@ -2096,6 +2112,7 @@ namespace OpenBirdsOperation
             try { if (TncPort.IsOpen) TncPort.Close(); } catch { }
             try { if (RadioPort.IsOpen) RadioPort.Close(); } catch { }
             try { if (RotatorPort.IsOpen) RotatorPort.Close(); } catch { }
+            try { if (SwitchPort.IsOpen) SwitchPort.Close(); } catch { }
             try { trackingTimer?.Stop(); } catch { }
             try { serialPollTimer?.Stop(); } catch { }
         }
@@ -2978,6 +2995,10 @@ namespace OpenBirdsOperation
 
         private void LayoutResponsiveControls()
         {
+            if (panelSwitchControl != null && this.ClientSize.Width > 200)
+            {
+                panelSwitchControl.Width = Math.Max(940, this.ClientSize.Width - 24);
+            }
             if (mainTabControl != null && this.ClientSize.Width > 200 && this.ClientSize.Height > 200)
             {
                 int targetW = Math.Max(756, this.ClientSize.Width - mainTabControl.Left - 12);
@@ -4856,29 +4877,30 @@ namespace OpenBirdsOperation
         {
             if (txtUlFreqMHz != null) return;
 
-            int topShift = 22;
-            if (label22 != null) label22.Top += topShift;
+            // Place top controls cleanly below the 72px org header + 40px RF Switch bar (Y = 74..114)
+            int subTop = 120;
+            if (label22 != null) label22.Location = new Point(16, subTop + 4);
             if (mTCallSign != null)
             {
                 mTCallSign.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                mTCallSign.Location = new Point(84, subTop);
                 mTCallSign.Width = 102;
-                mTCallSign.Top += topShift;
             }
             if (button1 != null && mTCallSign != null)
             {
                 button1.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-                button1.Location = new Point(mTCallSign.Right + 6, button1.Location.Y + topShift);
+                button1.Location = new Point(mTCallSign.Right + 6, subTop);
             }
-            if (label13 != null) label13.Top += topShift;
-            if (azimuthLabel != null) azimuthLabel.Top += topShift;
-            if (label15 != null) label15.Top += topShift;
-            if (elevationLabel != null) elevationLabel.Top += topShift;
-            if (label12 != null) label12.Top += topShift;
-            if (freqLabel != null) freqLabel.Top += topShift;
+            if (label13 != null) label13.Location = new Point(16, subTop + 36);
+            if (azimuthLabel != null) azimuthLabel.Location = new Point(54, subTop + 30);
+            if (label15 != null) label15.Location = new Point(148, subTop + 36);
+            if (elevationLabel != null) elevationLabel.Location = new Point(182, subTop + 30);
+            if (label12 != null) label12.Location = new Point(16, subTop + 72);
+            if (freqLabel != null) freqLabel.Location = new Point(68, subTop + 66);
             if (mainTabControl != null)
             {
-                mainTabControl.Top += topShift;
-                mainTabControl.Height = Math.Max(300, mainTabControl.Height - topShift);
+                mainTabControl.Top = subTop + 110;
+                mainTabControl.Height = Math.Max(300, this.ClientSize.Height - mainTabControl.Top - 8);
             }
 
             double initUlMHz = (ulFreq > 1e6 ? ulFreq : 435313000.0) / 1e6;
@@ -4886,42 +4908,43 @@ namespace OpenBirdsOperation
 
             lblUlFreqTitle = new Label
             {
-                Text = "UL(MHz):",
+                Text = "UL (MHz):",
                 AutoSize = true,
                 Font = new Font("Microsoft Sans Serif", 8.25F, FontStyle.Bold),
-                Location = new Point(282, 67 + topShift),
+                Location = new Point(272, subTop + 6),
                 BackColor = Color.Transparent
             };
             txtUlFreqMHz = new TextBox
             {
                 Text = initUlMHz.ToString("F6", CultureInfo.InvariantCulture),
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
-                Location = new Point(342, 63 + topShift),
-                Size = new Size(106, 21)
+                Location = new Point(346, subTop + 2),
+                Size = new Size(110, 23)
             };
 
             lblDlFreqTitle = new Label
             {
-                Text = "DL(MHz):",
+                Text = "DL (MHz):",
                 AutoSize = true,
                 Font = new Font("Microsoft Sans Serif", 8.25F, FontStyle.Bold),
-                Location = new Point(282, 94 + topShift),
+                Location = new Point(272, subTop + 36),
                 BackColor = Color.Transparent
             };
             txtDlFreqMHz = new TextBox
             {
                 Text = initDlMHz.ToString("F6", CultureInfo.InvariantCulture),
                 Font = new Font("Consolas", 9F, FontStyle.Bold),
-                Location = new Point(342, 90 + topShift),
-                Size = new Size(106, 21)
+                Location = new Point(346, subTop + 32),
+                Size = new Size(110, 23)
             };
 
             btnApplyFreq = new Button
             {
                 Text = "Set Freq",
                 Font = new Font("Microsoft Sans Serif", 8.25F, FontStyle.Bold),
-                Location = new Point(282, 119 + topShift),
-                Size = new Size(80, 26),
+                Location = new Point(272, subTop + 68),
+                Size = new Size(88, 28),
+                Padding = new Padding(0),
                 BackColor = Color.FromArgb(37, 99, 235),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat
@@ -4933,8 +4956,9 @@ namespace OpenBirdsOperation
             {
                 Text = "Dark Mode",
                 Font = new Font("Microsoft Sans Serif", 8.25F, FontStyle.Bold),
-                Location = new Point(368, 119 + topShift),
-                Size = new Size(80, 26),
+                Location = new Point(366, subTop + 68),
+                Size = new Size(90, 28),
+                Padding = new Padding(0),
                 BackColor = Color.FromArgb(30, 41, 59),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat
@@ -5040,8 +5064,8 @@ namespace OpenBirdsOperation
                 }
                 this.Controls.Add(panelCwLive);
                 panelCwLive.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-                panelCwLive.Location = new Point(458, 82);
-                panelCwLive.Size = new Size(Math.Max(316, this.ClientSize.Width - 470), 84);
+                panelCwLive.Location = new Point(468, subTop);
+                panelCwLive.Size = new Size(Math.Max(316, this.ClientSize.Width - 480), 96);
                 panelCwLive.BringToFront();
 
                 if (lblCwMainTitle != null) lblCwMainTitle.Location = new Point(8, 5);
@@ -5484,8 +5508,320 @@ namespace OpenBirdsOperation
             btnApplyFreq.BringToFront();
             btnThemeToggle.BringToFront();
 
+            InitSwitchControlBar();
+
             ApplyTheme(false);
             LayoutResponsiveControls();
+        }
+
+        private void InitSwitchControlBar()
+        {
+            if (panelSwitchControl != null) return;
+
+            panelSwitchControl = new Panel
+            {
+                Name = "panelSwitchControl",
+                Location = new Point(12, 74),
+                Size = new Size(Math.Max(940, this.ClientSize.Width - 24), 40),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                BackColor = Color.FromArgb(236, 242, 248),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            int x = 10;
+            int ctrlY = 5;
+            int ctrlH = 28;
+
+            lblSwitchTitle = new Label
+            {
+                Text = "RF SWITCH",
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Microsoft Sans Serif", 8.5F, FontStyle.Bold),
+                Location = new Point(x, ctrlY + 1),
+                Size = new Size(86, 26),
+                BackColor = Color.FromArgb(15, 23, 42),
+                ForeColor = Color.White
+            };
+            x = lblSwitchTitle.Right + 10;
+
+            cmbSwitchPort = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDown,
+                Font = new Font("Consolas", 9F, FontStyle.Regular),
+                Location = new Point(x, ctrlY + 2),
+                Size = new Size(156, 24)
+            };
+            x = cmbSwitchPort.Right + 6;
+
+            btnSwitchRefresh = new Button
+            {
+                Text = "Refresh",
+                Font = new Font("Microsoft Sans Serif", 8.25F, FontStyle.Bold),
+                Location = new Point(x, ctrlY),
+                Size = new Size(76, ctrlH),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(71, 85, 105),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnSwitchRefresh.FlatAppearance.BorderSize = 0;
+            btnSwitchRefresh.Click += (s, e) => RefreshSwitchPorts();
+            x = btnSwitchRefresh.Right + 6;
+
+            cmbSwitchBaud = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Consolas", 9F, FontStyle.Regular),
+                Location = new Point(x, ctrlY + 2),
+                Size = new Size(92, 24)
+            };
+            cmbSwitchBaud.Items.AddRange(new object[] { "115200", "57600", "38400", "19200", "9600" });
+            cmbSwitchBaud.SelectedIndex = 0;
+            x = cmbSwitchBaud.Right + 8;
+
+            btnSwitchConnect = new Button
+            {
+                Text = "Connect",
+                Font = new Font("Microsoft Sans Serif", 8.5F, FontStyle.Bold),
+                Location = new Point(x, ctrlY),
+                Size = new Size(106, ctrlH),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(37, 99, 235),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnSwitchConnect.FlatAppearance.BorderSize = 0;
+            btnSwitchConnect.Click += (s, e) => ToggleSwitchPortConnection();
+            x = btnSwitchConnect.Right + 12;
+
+            Panel switchDivider = new Panel
+            {
+                Location = new Point(x, 7),
+                Size = new Size(2, 24),
+                BackColor = Color.FromArgb(148, 163, 184)
+            };
+            x = switchDivider.Right + 12;
+
+            btnSwitchTx = new Button
+            {
+                Text = "TX MODE",
+                Font = new Font("Microsoft Sans Serif", 8.5F, FontStyle.Bold),
+                Location = new Point(x, ctrlY),
+                Size = new Size(108, ctrlH),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(100, 116, 139),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnSwitchTx.FlatAppearance.BorderSize = 0;
+            btnSwitchTx.Click += (s, e) => SendSwitchModeCommand(true);
+            x = btnSwitchTx.Right + 8;
+
+            btnSwitchRx = new Button
+            {
+                Text = "RX MODE",
+                Font = new Font("Microsoft Sans Serif", 8.5F, FontStyle.Bold),
+                Location = new Point(x, ctrlY),
+                Size = new Size(108, ctrlH),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(22, 163, 74),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnSwitchRx.FlatAppearance.BorderSize = 0;
+            btnSwitchRx.Click += (s, e) => SendSwitchModeCommand(false);
+            x = btnSwitchRx.Right + 12;
+
+            lblSwitchStatus = new Label
+            {
+                Text = "DISCONNECTED",
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Consolas", 8.5F, FontStyle.Bold),
+                Location = new Point(x, ctrlY + 1),
+                Size = new Size(146, 26),
+                BackColor = Color.FromArgb(100, 116, 139),
+                ForeColor = Color.White
+            };
+
+            panelSwitchControl.Controls.Add(lblSwitchTitle);
+            panelSwitchControl.Controls.Add(cmbSwitchPort);
+            panelSwitchControl.Controls.Add(btnSwitchRefresh);
+            panelSwitchControl.Controls.Add(cmbSwitchBaud);
+            panelSwitchControl.Controls.Add(btnSwitchConnect);
+            panelSwitchControl.Controls.Add(switchDivider);
+            panelSwitchControl.Controls.Add(btnSwitchTx);
+            panelSwitchControl.Controls.Add(btnSwitchRx);
+            panelSwitchControl.Controls.Add(lblSwitchStatus);
+
+            this.Controls.Add(panelSwitchControl);
+            panelSwitchControl.BringToFront();
+
+            RefreshSwitchPorts();
+            UpdateSwitchControlUi();
+        }
+
+        private void RefreshSwitchPorts()
+        {
+            if (cmbSwitchPort == null) return;
+
+            string prev = cmbSwitchPort.Text;
+            cmbSwitchPort.Items.Clear();
+            List<string> ports = GetAvailableSerialPorts();
+            foreach (string port in ports)
+            {
+                cmbSwitchPort.Items.Add(port);
+            }
+
+            if (!string.IsNullOrEmpty(prev) && cmbSwitchPort.Items.Contains(prev))
+            {
+                cmbSwitchPort.SelectedItem = prev;
+            }
+            else if (cmbSwitchPort.Items.Count > 0)
+            {
+                cmbSwitchPort.SelectedIndex = 0;
+            }
+        }
+
+        private void ToggleSwitchPortConnection()
+        {
+            if (SwitchPortConnected)
+            {
+                try
+                {
+                    if (SwitchPort.IsOpen) SwitchPort.Close();
+                }
+                catch { }
+                SwitchPortConnected = false;
+                AppendGsTimestampedLog("SWITCH", "Disconnected RF Switch UART");
+                UpdateSwitchControlUi();
+                return;
+            }
+
+            string portName = cmbSwitchPort != null ? cmbSwitchPort.Text.Trim() : "";
+            if (string.IsNullOrEmpty(portName))
+            {
+                MessageBox.Show("Please select a UART port for the RF Switch controller.", "RF Switch UART", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            int baud = 115200;
+            if (cmbSwitchBaud != null && cmbSwitchBaud.SelectedItem != null)
+            {
+                int.TryParse(cmbSwitchBaud.SelectedItem.ToString(), out baud);
+                if (baud <= 0) baud = 115200;
+            }
+
+            try
+            {
+                if (SwitchPort.IsOpen) SwitchPort.Close();
+                SwitchPort.PortName = portName;
+                SwitchPort.BaudRate = baud;
+                SwitchPort.DataBits = 8;
+                SwitchPort.Parity = Parity.None;
+                SwitchPort.StopBits = StopBits.One;
+                SwitchPort.Handshake = Handshake.None;
+                SwitchPort.DtrEnable = false;
+                SwitchPort.RtsEnable = false;
+                SwitchPort.WriteTimeout = 1000;
+                SwitchPort.ReadTimeout = 500;
+                SwitchPort.Open();
+
+                SwitchPortConnected = true;
+                currentSwitchMode = "RX";
+                AppendGsTimestampedLog("SWITCH", $"Connected RF Switch UART {portName} @ {baud} bd");
+                UpdateSwitchControlUi();
+            }
+            catch (Exception ex)
+            {
+                SwitchPortConnected = false;
+                UpdateSwitchControlUi();
+                MessageBox.Show($"Failed to open RF Switch UART ({portName}):\n{ex.Message}", "RF Switch Connection Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void SendSwitchModeCommand(bool txMode)
+        {
+            if (!SwitchPortConnected || !SwitchPort.IsOpen)
+            {
+                MessageBox.Show("RF Switch UART is not connected. Select the switch port and click Connect first.", "RF Switch Not Connected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            byte cmd = txMode ? CMD_GS_SWITCH_TX : CMD_GS_SWITCH_RX;
+            string modeLabel = txMode ? "TX" : "RX";
+
+            try
+            {
+                SwitchPort.Write(new byte[] { cmd }, 0, 1);
+                currentSwitchMode = modeLabel;
+                AppendGsTimestampedLog("SWITCH", $"Sent {modeLabel} MODE command (0x{cmd:X2}) to {SwitchPort.PortName}");
+                UpdateSwitchControlUi();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to send {modeLabel} command (0x{cmd:X2}):\n{ex.Message}", "RF Switch Send Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                try
+                {
+                    if (SwitchPort.IsOpen) SwitchPort.Close();
+                }
+                catch { }
+                SwitchPortConnected = false;
+                UpdateSwitchControlUi();
+            }
+        }
+
+        private void UpdateSwitchControlUi()
+        {
+            if (panelSwitchControl == null) return;
+
+            if (cmbSwitchPort != null) cmbSwitchPort.Enabled = !SwitchPortConnected;
+            if (cmbSwitchBaud != null) cmbSwitchBaud.Enabled = !SwitchPortConnected;
+            if (btnSwitchRefresh != null) btnSwitchRefresh.Enabled = !SwitchPortConnected;
+
+            if (btnSwitchConnect != null)
+            {
+                btnSwitchConnect.Text = SwitchPortConnected ? "Disconnect" : "Connect";
+                btnSwitchConnect.BackColor = SwitchPortConnected
+                    ? Color.FromArgb(185, 28, 28)
+                    : Color.FromArgb(37, 99, 235);
+            }
+
+            bool isTx = string.Equals(currentSwitchMode, "TX", StringComparison.OrdinalIgnoreCase);
+
+            if (btnSwitchTx != null)
+            {
+                btnSwitchTx.BackColor = (SwitchPortConnected && isTx)
+                    ? Color.FromArgb(220, 38, 38)
+                    : Color.FromArgb(100, 116, 139);
+            }
+
+            if (btnSwitchRx != null)
+            {
+                btnSwitchRx.BackColor = (SwitchPortConnected && !isTx)
+                    ? Color.FromArgb(22, 163, 74)
+                    : Color.FromArgb(100, 116, 139);
+            }
+
+            if (lblSwitchStatus != null)
+            {
+                if (!SwitchPortConnected)
+                {
+                    lblSwitchStatus.Text = "DISCONNECTED";
+                    lblSwitchStatus.BackColor = Color.FromArgb(100, 116, 139);
+                }
+                else if (isTx)
+                {
+                    lblSwitchStatus.Text = "TX MODE (0xA1)";
+                    lblSwitchStatus.BackColor = Color.FromArgb(220, 38, 38);
+                }
+                else
+                {
+                    lblSwitchStatus.Text = "RX MODE (0xA2)";
+                    lblSwitchStatus.BackColor = Color.FromArgb(22, 163, 74);
+                }
+            }
         }
 
         private void ApplyManualFrequencies()
@@ -5590,6 +5926,17 @@ namespace OpenBirdsOperation
             if (panelOrgHeader != null)
             {
                 panelOrgHeader.BackColor = dark ? Color.FromArgb(15, 23, 42) : Color.FromArgb(245, 245, 243);
+            }
+            if (panelSwitchControl != null)
+            {
+                panelSwitchControl.BackColor = dark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(236, 242, 248);
+                if (lblSwitchTitle != null)
+                {
+                    lblSwitchTitle.BackColor = dark ? Color.FromArgb(51, 65, 85) : Color.FromArgb(15, 23, 42);
+                    lblSwitchTitle.ForeColor = Color.White;
+                }
+                if (cmbSwitchPort != null) { cmbSwitchPort.BackColor = inputBg; cmbSwitchPort.ForeColor = textFg; }
+                if (cmbSwitchBaud != null) { cmbSwitchBaud.BackColor = inputBg; cmbSwitchBaud.ForeColor = textFg; }
             }
             if (panelOrgAccent != null)
             {
@@ -6175,8 +6522,9 @@ namespace OpenBirdsOperation
         {
             foreach (Control c in controls)
             {
-                if (c == panelOrgHeader || c == panelCwLive || c == freqLabel ||
+                if (c == panelOrgHeader || c == panelCwLive || c == panelSwitchControl || c == freqLabel ||
                     c == btnThemeToggle || c == btnApplyFreq || c == btnSendPing ||
+                    c == btnSwitchRefresh || c == btnSwitchConnect || c == btnSwitchTx || c == btnSwitchRx || c == lblSwitchStatus ||
                     c == btnCwSoundToggle || c == cmbSoundProfile || c == cmbAckSound || c == cmbNackSound ||
                     c == btnListenSignal || c == cmbListenMode || c == btnDecodeWav ||
                     c == panelDummyRxDecode || c == rtbDummyRxDecode ||

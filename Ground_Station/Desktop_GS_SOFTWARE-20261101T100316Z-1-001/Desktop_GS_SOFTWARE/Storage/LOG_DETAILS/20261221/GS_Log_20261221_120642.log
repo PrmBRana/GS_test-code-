@@ -1,0 +1,196 @@
+﻿[2026-12-21 12:06:43.335] [LINK] Connected TNC serial port /dev/ttyUSB1 @ 115200 bd
+[2026-12-21 12:07:05.835] [LINK] Disconnected TNC serial port /dev/ttyUSB1
+[2026-12-21 12:07:10.862] [RX] [PLUTO SDR] Connected directly to GNU Radio (127.0.0.1:8001 TX / :8002 RX (CW :8003 not active - reload gmsk4800_gs.grc))
+[2026-12-21 12:07:10.862] [RX] [PLUTO SDR] Ready | GMSK 4800 bps + CW Morse | Uplink 435.313 MHz | Downlink 437.375 MHz
+[2026-12-21 12:07:10.877] [LINK] Connected to Pluto+ SDR (GNU Radio 127.0.0.1:8001/8002)
+[2026-12-21 12:07:33.247] [LINK] Disconnected Pluto+ SDR
+[2026-12-21 12:07:36.076] [LINK] Started Audio Signal Listener (Mode=AutoAll)
+[2026-12-21 12:07:36.106] [RX] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[2026-12-21 12:07:36.629] [RX] {"type":"CWSIG","on":0,"rssi":-32}
+[2026-12-21 12:07:36.895] [RX] {"type":"CWSIG","on":1,"rssi":-22}
+[2026-12-21 12:07:37.130] [RX] {"type":"CWSIG","on":1,"rssi":-33}
+[2026-12-21 12:07:37.228] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[2026-12-21 12:07:37.631] [RX] {"type":"CWSIG","on":1,"rssi":-19}
+[2026-12-21 12:07:38.132] [RX] {"type":"CWSIG","on":1,"rssi":-26}
+[2026-12-21 12:07:38.634] [RX] {"type":"CWSIG","on":1,"rssi":-16}
+[2026-12-21 12:07:39.092] [RX] {"type":"CWCHAR","ch":"G","morse":"--.","rssi":-32}
+[2026-12-21 12:07:39.135] [RX] {"type":"CWSIG","on":1,"rssi":-31}
+[2026-12-21 12:07:39.626] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:39.968] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[2026-12-21 12:07:40.127] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:40.533] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[2026-12-21 12:07:40.629] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:41.109] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-36}
+[2026-12-21 12:07:41.130] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:07:41.631] [RX] {"type":"CWSIG","on":1,"rssi":-29}
+[2026-12-21 12:07:42.133] [RX] {"type":"CWSIG","on":1,"rssi":-8}
+[2026-12-21 12:07:42.634] [RX] {"type":"CWSIG","on":1,"rssi":-36}
+[2026-12-21 12:07:42.687] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-39}
+[2026-12-21 12:07:43.135] [RX] {"type":"CWSIG","on":1,"rssi":-22}
+[2026-12-21 12:07:43.466] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:07:43.627] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:44.031] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[2026-12-21 12:07:44.127] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:44.628] [RX] {"type":"CWSIG","on":1,"rssi":-4}
+[2026-12-21 12:07:45.130] [RX] {"type":"CWSIG","on":1,"rssi":-11}
+[2026-12-21 12:07:45.514] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-36}
+[2026-12-21 12:07:45.632] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:46.133] [RX] {"type":"CWSIG","on":1,"rssi":-34}
+[2026-12-21 12:07:46.293] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-37}
+[2026-12-21 12:07:46.634] [RX] {"type":"CWSIG","on":1,"rssi":-17}
+[2026-12-21 12:07:47.135] [RX] {"type":"CWSIG","on":1,"rssi":-9}
+[2026-12-21 12:07:47.625] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:07:47.647] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-34}
+[2026-12-21 12:07:48.127] [RX] {"type":"CWSIG","on":1,"rssi":-16}
+[2026-12-21 12:07:48.490] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[2026-12-21 12:07:48.629] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:49.130] [RX] {"type":"CWSIG","on":1,"rssi":-28}
+[2026-12-21 12:07:49.290] [RX] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-40}
+[2026-12-21 12:07:49.631] [RX] {"type":"CWSIG","on":1,"rssi":-2}
+[2026-12-21 12:07:49.952] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[2026-12-21 12:07:50.133] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:50.505] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:07:50.634] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:51.071] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-36}
+[2026-12-21 12:07:51.135] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:51.625] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:07:51.628] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-36}
+[2026-12-21 12:07:52.127] [RX] {"type":"CWSIG","on":1,"rssi":-28}
+[2026-12-21 12:07:52.191] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:07:52.628] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:07:52.746] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:07:53.130] [RX] {"type":"CWSIG","on":1,"rssi":-24}
+[2026-12-21 12:07:53.290] [RX] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-31}
+[2026-12-21 12:07:53.631] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:53.973] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:07:54.133] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:54.528] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[2026-12-21 12:07:54.679] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:07:55.093] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[2026-12-21 12:07:55.135] [RX] {"type":"CWSIG","on":1,"rssi":-35}
+[2026-12-21 12:07:55.625] [RX] {"type":"CWSIG","on":1,"rssi":-36}
+[2026-12-21 12:07:56.127] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:07:56.629] [RX] {"type":"CWSIG","on":1,"rssi":-31}
+[2026-12-21 12:07:57.108] [RX] {"type":"CWCHAR","ch":"?","morse":"---..-","rssi":-32}
+[2026-12-21 12:07:57.130] [RX] {"type":"CWSIG","on":1,"rssi":-33}
+[2026-12-21 12:07:57.322] [LINK] Stopped Audio Signal Listener
+[2026-12-21 12:07:59.777] [RX] [PLUTO SDR] Connected directly to GNU Radio (127.0.0.1:8001 TX / :8002 RX (CW :8003 not active - reload gmsk4800_gs.grc))
+[2026-12-21 12:07:59.777] [RX] [PLUTO SDR] Ready | GMSK 4800 bps + CW Morse | Uplink 435.313 MHz | Downlink 437.375 MHz
+[2026-12-21 12:07:59.778] [LINK] Connected to Pluto+ SDR (GNU Radio 127.0.0.1:8001/8002)
+[2026-12-21 12:08:00.634] [RX] >>> [PLUTO TX] 53 02 FD BA D0 00 00 00 00 00 00 00 00 (13B payload -> 236B RF sent)
+[2026-12-21 12:08:00.641] [TX] PlutoSDR: 53 02 FD BA D0 00 00 00 00 00 00 00 00 | Dummy Mode: Type text/data and press Transmit
+[2026-12-21 12:08:32.733] [LINK] Disconnected Pluto+ SDR
+[2026-12-21 12:08:37.327] [LINK] Started Audio Signal Listener (Mode=AutoAll)
+[2026-12-21 12:08:37.344] [RX] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[2026-12-21 12:08:37.398] [RX] {"type":"CWCHAR","ch":" ","morse":"","rssi":-30}
+[2026-12-21 12:08:37.676] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:38.177] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:08:38.679] [RX] {"type":"CWSIG","on":1,"rssi":-34}
+[2026-12-21 12:08:39.181] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:08:39.543] [RX] {"type":"CWCHAR","ch":"E","morse":".","rssi":-31}
+[2026-12-21 12:08:39.681] [RX] {"type":"CWSIG","on":1,"rssi":-11}
+[2026-12-21 12:08:40.002] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:08:40.183] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:08:40.685] [RX] {"type":"CWSIG","on":1,"rssi":-9}
+[2026-12-21 12:08:41.186] [RX] {"type":"CWSIG","on":1,"rssi":-33}
+[2026-12-21 12:08:41.346] [RX] {"type":"CWCHAR","ch":"K","morse":"-.-","rssi":-30}
+[2026-12-21 12:08:41.677] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:08:42.177] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:42.242] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-35}
+[2026-12-21 12:08:42.679] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:08:43.181] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:43.426] [RX] {"type":"CWCHAR","ch":"K","morse":"-.-","rssi":-34}
+[2026-12-21 12:08:43.682] [RX] {"type":"CWSIG","on":1,"rssi":-2}
+[2026-12-21 12:08:44.183] [RX] {"type":"CWSIG","on":1,"rssi":-18}
+[2026-12-21 12:08:44.685] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:08:45.186] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:45.676] [RX] {"type":"CWSIG","on":1,"rssi":-29}
+[2026-12-21 12:08:45.806] [RX] {"type":"CWCAR","ms":2290,"rssi":-32}
+[2026-12-21 12:08:46.178] [RX] {"type":"CWSIG","on":1,"rssi":-11}
+[2026-12-21 12:08:46.679] [RX] {"type":"CWSIG","on":1,"rssi":-28}
+[2026-12-21 12:08:46.700] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-35}
+[2026-12-21 12:08:47.180] [RX] {"type":"CWSIG","on":1,"rssi":-13}
+[2026-12-21 12:08:47.617] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:08:47.681] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:08:48.183] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:48.225] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[2026-12-21 12:08:48.684] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:48.780] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-24}
+[2026-12-21 12:08:49.185] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:49.345] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:08:49.676] [RX] {"type":"CWSIG","on":1,"rssi":-23}
+[2026-12-21 12:08:50.178] [RX] {"type":"CWSIG","on":1,"rssi":-21}
+[2026-12-21 12:08:50.680] [RX] {"type":"CWSIG","on":1,"rssi":-15}
+[2026-12-21 12:08:51.180] [RX] {"type":"CWSIG","on":1,"rssi":-23}
+[2026-12-21 12:08:51.201] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-30}
+[2026-12-21 12:08:51.681] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:08:51.959] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:08:52.184] [RX] {"type":"CWSIG","on":1,"rssi":-2}
+[2026-12-21 12:08:52.524] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:08:52.684] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:08:53.079] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:08:53.186] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:08:53.666] [RX] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-32}
+[2026-12-21 12:08:53.677] [RX] {"type":"CWSIG","on":1,"rssi":-34}
+[2026-12-21 12:08:54.179] [RX] {"type":"CWSIG","on":1,"rssi":-26}
+[2026-12-21 12:08:54.497] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-29}
+[2026-12-21 12:08:54.679] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:08:55.138] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-29}
+[2026-12-21 12:08:55.180] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:55.682] [RX] {"type":"CWSIG","on":1,"rssi":-28}
+[2026-12-21 12:08:55.703] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[2026-12-21 12:08:56.183] [RX] {"type":"CWSIG","on":1,"rssi":-19}
+[2026-12-21 12:08:56.684] [RX] {"type":"CWSIG","on":1,"rssi":-27}
+[2026-12-21 12:08:57.185] [RX] {"type":"CWSIG","on":1,"rssi":-21}
+[2026-12-21 12:08:57.677] [RX] {"type":"CWSIG","on":1,"rssi":-19}
+[2026-12-21 12:08:57.986] [RX] {"type":"CWCHAR","ch":"?","morse":"-.-..-","rssi":-26}
+[2026-12-21 12:08:58.178] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-21 12:08:58.316] [RX] {"type":"CWCHAR","ch":"E","morse":".","rssi":-29}
+[2026-12-21 12:08:58.679] [RX] {"type":"CWSIG","on":1,"rssi":-37}
+[2026-12-21 12:08:58.786] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-26}
+[2026-12-21 12:08:59.180] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-21 12:08:59.681] [RX] {"type":"CWSIG","on":1,"rssi":-27}
+[2026-12-21 12:09:00.183] [RX] {"type":"CWSIG","on":1,"rssi":-25}
+[2026-12-21 12:09:00.322] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-24}
+[2026-12-21 12:09:00.684] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:09:01.186] [RX] {"type":"CWSIG","on":1,"rssi":-26}
+[2026-12-21 12:09:01.421] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-33}
+[2026-12-21 12:09:01.677] [RX] {"type":"CWSIG","on":1,"rssi":-13}
+[2026-12-21 12:09:02.178] [RX] {"type":"CWSIG","on":1,"rssi":-29}
+[2026-12-21 12:09:02.199] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-28}
+[2026-12-21 12:09:02.679] [RX] {"type":"CWSIG","on":1,"rssi":-31}
+[2026-12-21 12:09:02.764] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:09:03.180] [RX] {"type":"CWSIG","on":1,"rssi":-27}
+[2026-12-21 12:09:03.405] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:09:03.682] [RX] {"type":"CWSIG","on":1,"rssi":-19}
+[2026-12-21 12:09:03.959] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-38}
+[2026-12-21 12:09:04.183] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:09:04.557] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-27}
+[2026-12-21 12:09:04.685] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:09:05.125] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-29}
+[2026-12-21 12:09:05.185] [RX] {"type":"CWSIG","on":1,"rssi":-25}
+[2026-12-21 12:09:05.676] [RX] {"type":"CWSIG","on":1,"rssi":-37}
+[2026-12-21 12:09:05.699] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[2026-12-21 12:09:06.178] [RX] {"type":"CWSIG","on":1,"rssi":-33}
+[2026-12-21 12:09:06.316] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[2026-12-21 12:09:06.679] [RX] {"type":"CWSIG","on":1,"rssi":-22}
+[2026-12-21 12:09:06.882] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-37}
+[2026-12-21 12:09:07.181] [RX] {"type":"CWSIG","on":1,"rssi":-20}
+[2026-12-21 12:09:07.457] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[2026-12-21 12:09:07.681] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:09:08.065] [RX] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[2026-12-21 12:09:08.183] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-21 12:09:08.620] [RX] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-31}
+[2026-12-21 12:09:08.684] [RX] {"type":"CWSIG","on":1,"rssi":-35}
+[2026-12-21 12:09:09.185] [RX] {"type":"CWSIG","on":1,"rssi":-35}
+[2026-12-21 12:09:09.420] [RX] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-36}
+[2026-12-21 12:09:09.649] [LINK] Stopped Audio Signal Listener
+[2026-12-21 15:00:08.173] [LINK] Disconnected TNC serial port /dev/ttyUSB1
+[2026-12-21 15:00:11.253] [RX] [PLUTO SDR] Connected directly to GNU Radio (127.0.0.1:8001 TX / :8002 RX (CW :8003 not active - reload gmsk4800_gs.grc))
+[2026-12-21 15:00:11.253] [RX] [PLUTO SDR] Ready | GMSK 4800 bps + CW Morse | Uplink 435.313 MHz | Downlink 437.375 MHz
+[2026-12-21 15:00:11.258] [LINK] Connected to Pluto+ SDR (GNU Radio 127.0.0.1:8001/8002)
+[2026-12-21 15:00:12.122] [RX] >>> [PLUTO TX] 53 02 FD BA D0 00 00 00 00 00 00 00 00 (13B payload -> 236B RF sent)
+[2026-12-21 15:00:12.124] [TX] PlutoSDR: 53 02 FD BA D0 00 00 00 00 00 00 00 00 | Dummy Mode: Type text/data and press Transmit
+[2026-12-21 15:00:26.470] [LINK] Disconnected Pluto+ SDR
+[2026-12-21 15:00:29.414] [LINK] Started Audio Signal Listener (Mode=Gmsk4800)
+[2026-12-21 15:00:29.423] [RX] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)

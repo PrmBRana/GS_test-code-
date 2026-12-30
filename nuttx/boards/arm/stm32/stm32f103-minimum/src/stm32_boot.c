@@ -33,7 +33,7 @@
 
 #include "arm_internal.h"
 #include "stm32f103_minimum.h"
-
+#include "stm32_gpio.h"
 /****************************************************************************
  * Public Functions
  ****************************************************************************/
@@ -51,6 +51,12 @@
 
 void stm32_boardinitialize(void)
 {
+  stm32_configgpio(GPIO_RELAY1);
+  stm32_configgpio(GPIO_RELAY2);
+  stm32_configgpio(GPIO_RELAY3);
+  stm32_configgpio(GPIO_RELAY4);
+  stm32_configgpio(GPIO_SPDT_SWITCH1);
+
   /* Configure on-board LEDs if LED support has been selected. */
 
 #ifdef CONFIG_ARCH_LEDS
@@ -78,6 +84,39 @@ void stm32_boardinitialize(void)
   stm32_usbinitialize();
 #endif
 }
+
+void board_relay_set_tx(void)
+{
+  /* Active-LOW relay module: false (LOW) = ON, true (HIGH) = OFF */
+
+  /* Disable RX before enabling TX */
+  stm32_gpiowrite(GPIO_RELAY3, true);
+  stm32_gpiowrite(GPIO_RELAY2, false);
+
+  /* Maintain common relay (ON) and spare relay (OFF) states */
+  stm32_gpiowrite(GPIO_RELAY1, false);
+  stm32_gpiowrite(GPIO_RELAY4, true);
+
+  /* SPDT TTL trigger: HIGH in TX mode */
+  stm32_gpiowrite(GPIO_SPDT_SWITCH1, true);
+}
+
+void board_relay_set_rx(void)
+{
+  /* Active-LOW relay module: false (LOW) = ON, true (HIGH) = OFF */
+
+  /* SPDT TTL trigger: LOW/OFF in RX mode */
+  stm32_gpiowrite(GPIO_SPDT_SWITCH1, false);
+
+  /* Disable TX before enabling RX */
+  stm32_gpiowrite(GPIO_RELAY2, true);
+  stm32_gpiowrite(GPIO_RELAY3, false);
+
+  /* Maintain common relay (ON) and spare relay (OFF) states */
+  stm32_gpiowrite(GPIO_RELAY1, false);
+  stm32_gpiowrite(GPIO_RELAY4, true);
+}
+
 
 /****************************************************************************
  * Name: board_late_initialize

@@ -1,0 +1,51 @@
+﻿[2026-12-22 18:39:10.864] [LINK] Started Audio Signal Listener (Mode=AutoAll)
+[2026-12-22 18:39:10.889] [RX] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[2026-12-22 18:39:11.431] [RX] {"type":"CWSIG","on":0,"rssi":-38}
+[2026-12-22 18:39:11.821] [LINK] Stopped Audio Signal Listener
+[2026-12-22 18:39:12.267] [LINK] Started Audio Signal Listener (Mode=AutoAll)
+[2026-12-22 18:39:12.272] [RX] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[2026-12-22 18:39:12.423] [RX] {"type":"CWSIG","on":0,"rssi":-34}
+[2026-12-22 18:39:12.924] [RX] {"type":"CWSIG","on":0,"rssi":-36}
+[2026-12-22 18:39:12.999] [RX] {"type":"CWSIG","on":1,"rssi":-35}
+[2026-12-22 18:39:13.415] [RX] {"type":"CWSIG","on":1,"rssi":-33}
+[2026-12-22 18:39:13.640] [RX] {"type":"CWCHAR","ch":"E","morse":".","rssi":-43}
+[2026-12-22 18:39:13.916] [RX] {"type":"CWSIG","on":1,"rssi":-20}
+[2026-12-22 18:39:14.418] [RX] {"type":"CWSIG","on":1,"rssi":-41}
+[2026-12-22 18:39:14.918] [RX] {"type":"CWSIG","on":1,"rssi":-30}
+[2026-12-22 18:39:15.175] [RX] {"type":"CWCHAR","ch":"O","morse":"---","rssi":-43}
+[2026-12-22 18:39:15.420] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-22 18:39:15.922] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-22 18:39:16.422] [RX] {"type":"CWSIG","on":1,"rssi":-24}
+[2026-12-22 18:39:16.862] [RX] {"type":"CWCAR","ms":1600,"rssi":-43}
+[2026-12-22 18:39:16.924] [RX] {"type":"CWSIG","on":1,"rssi":-40}
+[2026-12-22 18:39:17.188] [LINK] Stopped Audio Signal Listener
+[2026-12-22 18:39:18.237] [LINK] Started Audio Signal Listener (Mode=AutoAll)
+[2026-12-22 18:39:18.242] [RX] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[2026-12-22 18:39:18.513] [RX] {"type":"CWSIG","on":1,"rssi":-39}
+[2026-12-22 18:39:18.556] [RX] {"type":"CWCHAR","ch":"E","morse":".","rssi":-40}
+[2026-12-22 18:39:19.014] [RX] {"type":"CWSIG","on":1,"rssi":-41}
+[2026-12-22 18:39:19.515] [RX] {"type":"CWSIG","on":1,"rssi":-34}
+[2026-12-22 18:39:20.017] [RX] {"type":"CWSIG","on":1,"rssi":-35}
+[2026-12-22 18:39:20.497] [RX] {"type":"CWCHAR","ch":"?","morse":"-.....","rssi":-40}
+[2026-12-22 18:39:20.508] [RX] {"type":"CWSIG","on":1,"rssi":-35}
+[2026-12-22 18:39:20.935] [RX] {"type":"CWCHAR","ch":" ","morse":"","rssi":-35}
+[2026-12-22 18:39:21.012] [RX] {"type":"CWSIG","on":1,"rssi":-44}
+[2026-12-22 18:39:21.393] [RX] {"type":"CWCHAR","ch":"E","morse":".","rssi":-43}
+[2026-12-22 18:39:21.510] [RX] {"type":"CWSIG","on":1,"rssi":-41}
+[2026-12-22 18:39:22.012] [RX] {"type":"CWSIG","on":1,"rssi":-29}
+[2026-12-22 18:39:22.513] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-22 18:39:23.014] [RX] {"type":"CWSIG","on":1,"rssi":-42}
+[2026-12-22 18:39:23.515] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-22 18:39:24.017] [RX] {"type":"CWSIG","on":1,"rssi":-40}
+[2026-12-22 18:39:24.508] [RX] {"type":"CWSIG","on":1,"rssi":-36}
+[2026-12-22 18:39:25.097] [RX] {"type":"CWSIG","on":1,"rssi":-41}
+[2026-12-22 18:39:25.125] [RX] {"type":"CWCHAR","ch":"?","morse":"-.....----","rssi":-39}
+[2026-12-22 18:39:25.510] [RX] {"type":"CWSIG","on":1,"rssi":-44}
+[2026-12-22 18:39:26.011] [RX] {"type":"CWSIG","on":1,"rssi":-39}
+[2026-12-22 18:39:26.054] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-40}
+[2026-12-22 18:39:26.513] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-22 18:39:27.015] [RX] {"type":"CWSIG","on":1,"rssi":-32}
+[2026-12-22 18:39:27.292] [RX] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-44}
+[2026-12-22 18:39:27.516] [RX] {"type":"CWSIG","on":1,"rssi":0}
+[2026-12-22 18:39:28.017] [RX] {"type":"CWSIG","on":1,"rssi":-27}
+[2026-12-22 18:39:28.182] [LINK] Stopped Audio Signal Listener

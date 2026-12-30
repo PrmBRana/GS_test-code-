@@ -1,0 +1,187 @@
+﻿[FREQ] Updated Uplink=435.313000 MHz | Downlink=435.313000 MHz
+[12:07:10.863] [PLUTO SDR] Connected directly to GNU Radio (127.0.0.1:8001 TX / :8002 RX (CW :8003 not active - reload gmsk4800_gs.grc))
+[12:07:10.863] [PLUTO SDR] Ready | GMSK 4800 bps + CW Morse | Uplink 435.313 MHz | Downlink 437.375 MHz
+[12:07:36.106] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[12:07:36.629] {"type":"CWSIG","on":0,"rssi":-32}
+[12:07:36.895] {"type":"CWSIG","on":1,"rssi":-22}
+[TX ERROR] Specified port is not open.
+[12:07:37.130] {"type":"CWSIG","on":1,"rssi":-33}
+[12:07:37.228] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[12:07:37.631] {"type":"CWSIG","on":1,"rssi":-19}
+[12:07:38.133] {"type":"CWSIG","on":1,"rssi":-26}
+[12:07:38.634] {"type":"CWSIG","on":1,"rssi":-16}
+[12:07:39.092] {"type":"CWCHAR","ch":"G","morse":"--.","rssi":-32}
+[12:07:39.135] {"type":"CWSIG","on":1,"rssi":-31}
+[12:07:39.626] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:39.968] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[12:07:40.127] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:40.533] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[12:07:40.629] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:41.109] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-36}
+[12:07:41.130] {"type":"CWSIG","on":1,"rssi":-32}
+[12:07:41.632] {"type":"CWSIG","on":1,"rssi":-29}
+[12:07:42.133] {"type":"CWSIG","on":1,"rssi":-8}
+[12:07:42.634] {"type":"CWSIG","on":1,"rssi":-36}
+[12:07:42.687] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-39}
+[12:07:43.135] {"type":"CWSIG","on":1,"rssi":-22}
+[12:07:43.466] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:07:43.627] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:44.031] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[12:07:44.128] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:44.629] {"type":"CWSIG","on":1,"rssi":-4}
+[12:07:45.130] {"type":"CWSIG","on":1,"rssi":-11}
+[12:07:45.514] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-36}
+[12:07:45.632] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:46.133] {"type":"CWSIG","on":1,"rssi":-34}
+[12:07:46.293] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-37}
+[12:07:46.634] {"type":"CWSIG","on":1,"rssi":-17}
+[12:07:47.135] {"type":"CWSIG","on":1,"rssi":-9}
+[12:07:47.625] {"type":"CWSIG","on":1,"rssi":-30}
+[12:07:47.647] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-34}
+[12:07:48.127] {"type":"CWSIG","on":1,"rssi":-16}
+[12:07:48.490] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[12:07:48.629] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:49.130] {"type":"CWSIG","on":1,"rssi":-28}
+[12:07:49.290] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-40}
+[12:07:49.631] {"type":"CWSIG","on":1,"rssi":-2}
+[12:07:49.952] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[12:07:50.133] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:50.505] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:07:50.634] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:51.071] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-36}
+[12:07:51.136] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:51.626] {"type":"CWSIG","on":1,"rssi":-32}
+[12:07:51.628] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-36}
+[12:07:52.127] {"type":"CWSIG","on":1,"rssi":-28}
+[12:07:52.191] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:07:52.628] {"type":"CWSIG","on":1,"rssi":-30}
+[12:07:52.746] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:07:53.130] {"type":"CWSIG","on":1,"rssi":-24}
+[12:07:53.290] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-31}
+[12:07:53.631] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:53.973] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:07:54.133] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:54.528] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[12:07:54.679] {"type":"CWSIG","on":1,"rssi":0}
+[12:07:55.093] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[12:07:55.135] {"type":"CWSIG","on":1,"rssi":-35}
+[12:07:55.625] {"type":"CWSIG","on":1,"rssi":-36}
+[12:07:56.127] {"type":"CWSIG","on":1,"rssi":-32}
+[12:07:56.629] {"type":"CWSIG","on":1,"rssi":-31}
+[12:07:57.108] {"type":"CWCHAR","ch":"?","morse":"---..-","rssi":-32}
+[12:07:57.130] {"type":"CWSIG","on":1,"rssi":-33}
+[12:07:59.778] [PLUTO SDR] Connected directly to GNU Radio (127.0.0.1:8001 TX / :8002 RX (CW :8003 not active - reload gmsk4800_gs.grc))
+[12:07:59.778] [PLUTO SDR] Ready | GMSK 4800 bps + CW Morse | Uplink 435.313 MHz | Downlink 437.375 MHz
+[12:08:00.635] >>> [PLUTO TX] 53 02 FD BA D0 00 00 00 00 00 00 00 00 (13B payload -> 236B RF sent)
+#(2026/12/21 12:08:01) CMD: 53 02 FD BA D0 00 00 00 00 00 00 00 00
+
+
+
+[12:08:37.344] [AUDIO LISTEN] Started via PulseAudio/PipeWire (parec) @ 48000 Hz (1200bd AFSK + CW Morse + 4800/9600bd G3RUH)
+[12:08:37.398] {"type":"CWCHAR","ch":" ","morse":"","rssi":-30}
+[12:08:37.676] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:38.177] {"type":"CWSIG","on":1,"rssi":-32}
+[TX ERROR] Specified port is not open.
+[12:08:38.679] {"type":"CWSIG","on":1,"rssi":-34}
+[12:08:39.181] {"type":"CWSIG","on":1,"rssi":-32}
+[12:08:39.543] {"type":"CWCHAR","ch":"E","morse":".","rssi":-31}
+[12:08:39.681] {"type":"CWSIG","on":1,"rssi":-11}
+[12:08:40.002] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:08:40.183] {"type":"CWSIG","on":1,"rssi":0}
+[12:08:40.685] {"type":"CWSIG","on":1,"rssi":-9}
+[12:08:41.186] {"type":"CWSIG","on":1,"rssi":-33}
+[12:08:41.346] {"type":"CWCHAR","ch":"K","morse":"-.-","rssi":-30}
+[12:08:41.677] {"type":"CWSIG","on":1,"rssi":0}
+[12:08:42.177] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:42.242] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-35}
+[12:08:42.679] {"type":"CWSIG","on":1,"rssi":-32}
+[12:08:43.181] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:43.426] {"type":"CWCHAR","ch":"K","morse":"-.-","rssi":-34}
+[12:08:43.682] {"type":"CWSIG","on":1,"rssi":-2}
+[12:08:44.183] {"type":"CWSIG","on":1,"rssi":-18}
+[12:08:44.687] {"type":"CWSIG","on":1,"rssi":-32}
+[12:08:45.186] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:45.677] {"type":"CWSIG","on":1,"rssi":-29}
+[12:08:45.806] {"type":"CWCAR","ms":2290,"rssi":-32}
+[12:08:46.178] {"type":"CWSIG","on":1,"rssi":-11}
+[12:08:46.679] {"type":"CWSIG","on":1,"rssi":-28}
+[12:08:46.700] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-35}
+[12:08:47.180] {"type":"CWSIG","on":1,"rssi":-13}
+[12:08:47.617] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:08:47.681] {"type":"CWSIG","on":1,"rssi":0}
+[12:08:48.183] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:48.225] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-34}
+[12:08:48.684] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:48.780] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-24}
+[12:08:49.185] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:49.346] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:08:49.676] {"type":"CWSIG","on":1,"rssi":-23}
+[12:08:50.179] {"type":"CWSIG","on":1,"rssi":-21}
+[12:08:50.680] {"type":"CWSIG","on":1,"rssi":-15}
+[12:08:51.180] {"type":"CWSIG","on":1,"rssi":-23}
+[12:08:51.201] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-30}
+[12:08:51.681] {"type":"CWSIG","on":1,"rssi":-32}
+[12:08:51.959] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:08:52.185] {"type":"CWSIG","on":1,"rssi":-2}
+[12:08:52.524] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:08:52.684] {"type":"CWSIG","on":1,"rssi":0}
+[12:08:53.079] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:08:53.186] {"type":"CWSIG","on":1,"rssi":0}
+[12:08:53.666] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-32}
+[12:08:53.678] {"type":"CWSIG","on":1,"rssi":-34}
+[12:08:54.179] {"type":"CWSIG","on":1,"rssi":-26}
+[12:08:54.497] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-29}
+[12:08:54.679] {"type":"CWSIG","on":1,"rssi":0}
+[12:08:55.139] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-29}
+[12:08:55.180] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:55.682] {"type":"CWSIG","on":1,"rssi":-28}
+[12:08:55.704] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-31}
+[12:08:56.183] {"type":"CWSIG","on":1,"rssi":-19}
+[12:08:56.684] {"type":"CWSIG","on":1,"rssi":-27}
+[12:08:57.185] {"type":"CWSIG","on":1,"rssi":-21}
+[12:08:57.678] {"type":"CWSIG","on":1,"rssi":-19}
+[12:08:57.986] {"type":"CWCHAR","ch":"?","morse":"-.-..-","rssi":-26}
+[12:08:58.178] {"type":"CWSIG","on":1,"rssi":-32}
+[12:08:58.316] {"type":"CWCHAR","ch":"E","morse":".","rssi":-29}
+[12:08:58.679] {"type":"CWSIG","on":1,"rssi":-37}
+[12:08:58.786] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-26}
+[12:08:59.180] {"type":"CWSIG","on":1,"rssi":-30}
+[12:08:59.681] {"type":"CWSIG","on":1,"rssi":-27}
+[12:09:00.183] {"type":"CWSIG","on":1,"rssi":-25}
+[12:09:00.322] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-24}
+[12:09:00.684] {"type":"CWSIG","on":1,"rssi":0}
+[12:09:01.186] {"type":"CWSIG","on":1,"rssi":-26}
+[12:09:01.421] {"type":"CWCHAR","ch":"M","morse":"--","rssi":-33}
+[12:09:01.677] {"type":"CWSIG","on":1,"rssi":-13}
+[12:09:02.179] {"type":"CWSIG","on":1,"rssi":-29}
+[12:09:02.199] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-28}
+[12:09:02.679] {"type":"CWSIG","on":1,"rssi":-31}
+[12:09:02.764] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:09:03.181] {"type":"CWSIG","on":1,"rssi":-27}
+[12:09:03.405] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:09:03.682] {"type":"CWSIG","on":1,"rssi":-19}
+[12:09:03.959] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-38}
+[12:09:04.183] {"type":"CWSIG","on":1,"rssi":0}
+[12:09:04.557] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-27}
+[12:09:04.685] {"type":"CWSIG","on":1,"rssi":0}
+[12:09:05.126] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-29}
+[12:09:05.185] {"type":"CWSIG","on":1,"rssi":-25}
+[12:09:05.677] {"type":"CWSIG","on":1,"rssi":-37}
+[12:09:05.699] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[12:09:06.179] {"type":"CWSIG","on":1,"rssi":-33}
+[12:09:06.316] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-33}
+[12:09:06.680] {"type":"CWSIG","on":1,"rssi":-22}
+[12:09:06.882] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-37}
+[12:09:07.181] {"type":"CWSIG","on":1,"rssi":-20}
+[12:09:07.458] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-32}
+[12:09:07.681] {"type":"CWSIG","on":1,"rssi":0}
+[12:09:08.065] {"type":"CWCHAR","ch":"T","morse":"-","rssi":-30}
+[12:09:08.183] {"type":"CWSIG","on":1,"rssi":0}
+[12:09:08.620] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-31}
+[12:09:08.684] {"type":"CWSIG","on":1,"rssi":-35}
+[12:09:09.185] {"type":"CWSIG","on":1,"rssi":-35}
+[12:09:09.420] {"type":"CWCHAR","ch":"N","morse":"-.","rssi":-36}
+[TX ERROR] Specified port is not open.
+[15:00:11.253] [PLUTO SDR] Connected directly to GNU Radio (127.0.0.1:8001 TX / :8002 RX (CW :8003 not active - reload gmsk4800_gs.grc))
+[15:00:11.253] [PLUTO SDR] Ready | GMSK 4800 bps + CW Morse | Uplink 435.313 MHz | Downlink 437.375 MHz
+[15:00:12.122] >>> [PLUTO TX] 53 02 FD BA D0 00 00 00 00 00 00 00 00 (13B payload -> 236B RF sent)
