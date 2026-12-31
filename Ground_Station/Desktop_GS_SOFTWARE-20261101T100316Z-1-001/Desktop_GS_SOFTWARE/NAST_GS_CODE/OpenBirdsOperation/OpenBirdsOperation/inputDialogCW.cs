@@ -365,8 +365,28 @@ namespace OpenBirdsOperation
 
             // Legacy CW1: 2 voltages ('V') + 3 temperatures ('C')
             if (vCount >= 2 && cCount >= 3) return true;
-            // New unitless CW1 (5 decimals) or unitless CW2 (3 decimals + 2 int flags)
-            if (numCount >= 5) return true;
+            // Latest unitless CW1 (4 int values: BatVx100 SolVx100 AntT_int BatT_int, or 2 dec + 2 int),
+            // Legacy CW1/CW2 (5 values with decimals), or latest CW2 (6 int values: I3V3mA SolImA BatImA F1 F2 WDT)
+            if (numCount >= 4)
+            {
+                var nt = new List<string>();
+                foreach (var tok in tokens)
+                {
+                    if (double.TryParse(tok, System.Globalization.NumberStyles.Float,
+                                        System.Globalization.CultureInfo.InvariantCulture, out _))
+                    {
+                        nt.Add(tok);
+                    }
+                }
+                if (nt.Count == 4 && !nt[2].Contains(".") && !nt[3].Contains(".") &&
+                    ((!nt[0].Contains(".") && !nt[1].Contains(".")) ||
+                     (nt[0].Contains(".") && nt[1].Contains("."))))
+                {
+                    return true;
+                }
+                if (nt.Count >= 6) return true;
+                if (nt.Count == 5 && nt[0].Contains(".") && nt[1].Contains(".")) return true;
+            }
             // Legacy CW2: callsign + 3 currents ('A') + 2 status flags
             if (aCount >= 3 && tokens.Length >= 6) return true;
 
@@ -415,13 +435,58 @@ namespace OpenBirdsOperation
                 }
             }
 
-            // Unitless CW1 vs CW2 classification:
-            //   CW1: 5 decimal values (BatV SolV AntT BatT BPBT) -> last 2 tokens have '.'
-            //   CW2: 3 decimal currents + 2 integer flags (I3V3 SolI BatI F1 F2) -> last 2 tokens have no '.'
-            if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && numbers.Count >= 5)
+            // Unitless CW1 vs CW2 classification (supports latest AND legacy formats):
+            //   New CW1 int (4 int tokens): BatVx100 SolVx100 AntT(int) BatT(int) e.g. "348 0 20 0"
+            //   Prev CW1 (4 tokens): BatV SolV AntT(int) BatT(int)                e.g. "3.87 0.00 20 0"
+            //   Legacy CW1 (5 tokens): BatV SolV AntT BatT BPBT
+            //   New CW2 mA (6 int tokens): I3V3mA SolImA BatImA F1 F2 WDT         e.g. "70 0 130 1 1 29"
+            //   Legacy CW2 A (6 tokens): I3V3 SolI BatI F1 F2 WDT                 e.g. "0.07 0.00 0.13 1 1 29"
+            //   Legacy CW2 A (5 tokens): I3V3 SolI BatI F1 F2
+            bool currentsAreMa = false;
+            if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && numbers.Count >= 4)
             {
-                bool isUnitlessCw2 = !numbers[3].Contains(".") && !numbers[4].Contains(".");
-                if (isUnitlessCw2)
+                bool hasFirst3Decimals = numbers[0].Contains(".") && numbers[1].Contains(".") && numbers[2].Contains(".");
+                bool allFirst6Ints = numbers.Count >= 6 &&
+                                     !numbers[0].Contains(".") && !numbers[1].Contains(".") && !numbers[2].Contains(".") &&
+                                     !numbers[3].Contains(".") && !numbers[4].Contains(".") && !numbers[5].Contains(".");
+                bool isNewCw2Dec = numbers.Count >= 6 && hasFirst3Decimals &&
+                                   !numbers[3].Contains(".") && !numbers[4].Contains(".") && !numbers[5].Contains(".");
+                bool isLegacyCw2 = numbers.Count == 5 && hasFirst3Decimals &&
+                                   !numbers[3].Contains(".") && !numbers[4].Contains(".");
+                bool isNewCw1Int = numbers.Count == 4 &&
+                                   !numbers[0].Contains(".") && !numbers[1].Contains(".") &&
+                                   !numbers[2].Contains(".") && !numbers[3].Contains(".");
+                bool isNewCw1 = numbers.Count == 4 && numbers[0].Contains(".") && numbers[1].Contains(".") &&
+                                !numbers[2].Contains(".") && !numbers[3].Contains(".");
+
+                if (allFirst6Ints)
+                {
+                    currentsAreMa = true;
+                    currents.Add(numbers[0]);
+                    currents.Add(numbers[1]);
+                    currents.Add(numbers[2]);
+                    string f1 = numbers[3];
+                    string f2 = numbers[4];
+                    string wdt = numbers[5];
+                    numbers.Clear();
+                    numbers.Add(f1);
+                    numbers.Add(f2);
+                    numbers.Add(wdt);
+                }
+                else if (isNewCw2Dec)
+                {
+                    currents.Add(numbers[0]);
+                    currents.Add(numbers[1]);
+                    currents.Add(numbers[2]);
+                    string f1 = numbers[3];
+                    string f2 = numbers[4];
+                    string wdt = numbers[5];
+                    numbers.Clear();
+                    numbers.Add(f1);
+                    numbers.Add(f2);
+                    numbers.Add(wdt);
+                }
+                else if (isLegacyCw2)
                 {
                     currents.Add(numbers[0]);
                     currents.Add(numbers[1]);
@@ -432,7 +497,26 @@ namespace OpenBirdsOperation
                     numbers.Add(f1);
                     numbers.Add(f2);
                 }
-                else
+                else if (isNewCw1Int)
+                {
+                    double bv = 0, sv = 0;
+                    double.TryParse(numbers[0], System.Globalization.NumberStyles.Integer,
+                                    System.Globalization.CultureInfo.InvariantCulture, out bv);
+                    double.TryParse(numbers[1], System.Globalization.NumberStyles.Integer,
+                                    System.Globalization.CultureInfo.InvariantCulture, out sv);
+                    voltages.Add((bv / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                    voltages.Add((sv / 100.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                    temps.Add(numbers[2]);
+                    temps.Add(numbers[3]);
+                }
+                else if (isNewCw1)
+                {
+                    voltages.Add(numbers[0]);
+                    voltages.Add(numbers[1]);
+                    temps.Add(numbers[2]);
+                    temps.Add(numbers[3]);
+                }
+                else if (numbers.Count >= 5 && numbers[0].Contains(".") && numbers[1].Contains("."))
                 {
                     voltages.Add(numbers[0]);
                     voltages.Add(numbers[1]);
@@ -449,13 +533,15 @@ namespace OpenBirdsOperation
             if (temps.Count >= 1) txtAntT.Text = temps[0] + " °C";
             if (temps.Count >= 2) txtBatT.Text = temps[1] + " °C";
             if (temps.Count >= 3) txtBpbt.Text = temps[2] + " °C";
+            else if (temps.Count >= 2) txtBpbt.Text = "N/A";
 
-            // CW-2: Currents
-            if (currents.Count >= 1) txtI3v3.Text = currents[0] + " A";
-            if (currents.Count >= 2) txtSolI.Text = currents[1] + " A";
-            if (currents.Count >= 3) txtBatI.Text = currents[2] + " A";
+            // CW-2: Currents (mA for new integer CW2, A for legacy decimal/unit-tagged CW2)
+            string currUnit = currentsAreMa ? " mA" : " A";
+            if (currents.Count >= 1) txtI3v3.Text = currents[0] + currUnit;
+            if (currents.Count >= 2) txtSolI.Text = currents[1] + currUnit;
+            if (currents.Count >= 3) txtBatI.Text = currents[2] + currUnit;
 
-            // Status numbers (Flag1 = 24h reset, Flag2 = Ant deploy; WDT reset removed in new CW2)
+            // Status numbers (Flag1 = 24h reset, Flag2 = Ant deploy, WDT = WDT reset count)
             if (currents.Count >= 2 && numbers.Count >= 1)
             {
                 txtFlag1.Text = numbers[0];

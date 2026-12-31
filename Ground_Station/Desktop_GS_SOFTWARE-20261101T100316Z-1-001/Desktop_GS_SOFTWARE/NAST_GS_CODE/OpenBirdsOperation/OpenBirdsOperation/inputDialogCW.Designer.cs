@@ -170,7 +170,7 @@ namespace OpenBirdsOperation
             this.groupBoxCW1.Size = new System.Drawing.Size(860, 65);
             this.groupBoxCW1.TabIndex = 1;
             this.groupBoxCW1.TabStop = false;
-            this.groupBoxCW1.Text = "CW-1 Telemetry: Voltages & Temperatures (Format: 9NS2S2 NEPAL [BatV] [SolV] [AntT] [BatT] [BPBT])";
+            this.groupBoxCW1.Text = "CW-1 Telemetry: Voltages & Temperatures (Format: 9N2SJ [BatVx100] [SolVx100] [AntT] [BatT])";
             // 
             // lblBatV
             // 
@@ -294,7 +294,7 @@ namespace OpenBirdsOperation
             this.groupBoxCW2.Size = new System.Drawing.Size(860, 65);
             this.groupBoxCW2.TabIndex = 2;
             this.groupBoxCW2.TabStop = false;
-            this.groupBoxCW2.Text = "CW-2 Telemetry: Currents & Status (Format: 9NS2S2 NEPAL [3V3I] [5VI] [BatI] [24hRst] [AntFlg] [WdtRst])";
+            this.groupBoxCW2.Text = "CW-2 Telemetry: Currents (mA) & Status (Format: 9N2SJ [3V3mA] [5VmA] [BatmA] [F1] [F2] [WDT])";
             // 
             // lblI3v3
             // 

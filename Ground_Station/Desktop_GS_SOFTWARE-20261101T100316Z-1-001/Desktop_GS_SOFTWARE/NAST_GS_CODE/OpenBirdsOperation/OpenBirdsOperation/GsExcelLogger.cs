@@ -1357,11 +1357,51 @@ namespace OpenBirdsOperation
                 }
             }
 
-            // Support unitless CW1 (5 decimals) and unitless CW2 (3 decimals + 2 integer flags)
-            if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && rawDecimals.Count >= 5)
+            // Support latest unitless integer formats AND legacy formats:
+            //   New CW1 int (4 int tokens): BatVx100 SolVx100 AntT(int) BatT(int) e.g. "348 0 20 0"
+            //   Prev CW1 (4 tokens): BatV SolV AntT(int) BatT(int)                e.g. "3.87 0.00 20 0"
+            //   Legacy CW1 (5 tokens): BatV SolV AntT BatT BPBT                   e.g. "3.87 0.00 20.0 0.0 0.0"
+            //   New CW2 mA (6 int tokens): I3V3mA SolImA BatImA F1 F2 WDT         e.g. "70 0 130 1 1 29"
+            //   Legacy CW2 A (6 tokens): I3V3 SolI BatI F1 F2 WDT                 e.g. "0.07 0.00 0.13 1 1 29"
+            //   Legacy CW2 A (5 tokens): I3V3 SolI BatI F1 F2                     e.g. "0.07 0.00 0.13 1 1"
+            if (voltages.Count == 0 && temps.Count == 0 && currents.Count == 0 && rawDecimals.Count >= 4)
             {
-                bool isUnitlessCw2 = !rawTokens[3].Contains(".") && !rawTokens[4].Contains(".");
-                if (isUnitlessCw2)
+                bool hasFirst3Decimals = rawTokens[0].Contains(".") && rawTokens[1].Contains(".") && rawTokens[2].Contains(".");
+                bool allFirst6Ints = rawDecimals.Count >= 6 &&
+                                     !rawTokens[0].Contains(".") && !rawTokens[1].Contains(".") && !rawTokens[2].Contains(".") &&
+                                     !rawTokens[3].Contains(".") && !rawTokens[4].Contains(".") && !rawTokens[5].Contains(".");
+                bool isNewCw2Dec = rawDecimals.Count >= 6 && hasFirst3Decimals &&
+                                   !rawTokens[3].Contains(".") && !rawTokens[4].Contains(".") && !rawTokens[5].Contains(".");
+                bool isLegacyCw2 = rawDecimals.Count == 5 && hasFirst3Decimals &&
+                                   !rawTokens[3].Contains(".") && !rawTokens[4].Contains(".");
+                bool isNewCw1Int = rawDecimals.Count == 4 &&
+                                   !rawTokens[0].Contains(".") && !rawTokens[1].Contains(".") &&
+                                   !rawTokens[2].Contains(".") && !rawTokens[3].Contains(".");
+                bool isNewCw1 = rawDecimals.Count == 4 && rawTokens[0].Contains(".") && rawTokens[1].Contains(".") &&
+                                !rawTokens[2].Contains(".") && !rawTokens[3].Contains(".");
+
+                if (allFirst6Ints)
+                {
+                    // Latest CW2: integer mA -> store in Amps (double) to match Excel/HK columns
+                    currents.Add(rawDecimals[0] / 1000.0);
+                    currents.Add(rawDecimals[1] / 1000.0);
+                    currents.Add(rawDecimals[2] / 1000.0);
+                    numbers.Clear();
+                    if (int.TryParse(rawTokens[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f1)) numbers.Add(f1);
+                    if (int.TryParse(rawTokens[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f2)) numbers.Add(f2);
+                    if (int.TryParse(rawTokens[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out int wdt)) numbers.Add(wdt);
+                }
+                else if (isNewCw2Dec)
+                {
+                    currents.Add(rawDecimals[0]);
+                    currents.Add(rawDecimals[1]);
+                    currents.Add(rawDecimals[2]);
+                    numbers.Clear();
+                    if (int.TryParse(rawTokens[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f1)) numbers.Add(f1);
+                    if (int.TryParse(rawTokens[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f2)) numbers.Add(f2);
+                    if (int.TryParse(rawTokens[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out int wdt)) numbers.Add(wdt);
+                }
+                else if (isLegacyCw2)
                 {
                     currents.Add(rawDecimals[0]);
                     currents.Add(rawDecimals[1]);
@@ -1370,7 +1410,22 @@ namespace OpenBirdsOperation
                     if (int.TryParse(rawTokens[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f1)) numbers.Add(f1);
                     if (int.TryParse(rawTokens[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int f2)) numbers.Add(f2);
                 }
-                else
+                else if (isNewCw1Int)
+                {
+                    // Latest CW1: voltages in x100 V (e.g. 348 -> 3.48 V)
+                    voltages.Add(rawDecimals[0] / 100.0);
+                    voltages.Add(rawDecimals[1] / 100.0);
+                    temps.Add(rawDecimals[2]);
+                    temps.Add(rawDecimals[3]);
+                }
+                else if (isNewCw1)
+                {
+                    voltages.Add(rawDecimals[0]);
+                    voltages.Add(rawDecimals[1]);
+                    temps.Add(rawDecimals[2]);
+                    temps.Add(rawDecimals[3]);
+                }
+                else if (rawDecimals.Count >= 5 && rawTokens[0].Contains(".") && rawTokens[1].Contains("."))
                 {
                     voltages.Add(rawDecimals[0]);
                     voltages.Add(rawDecimals[1]);
